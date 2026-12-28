@@ -6,6 +6,7 @@
 #include "contextshortcutdialog.h"
 #include "contextshortcutmanager.h"
 
+#include <KKeySequenceRecorder>
 #include <KKeySequenceWidget>
 #include <KLocalizedString>
 
@@ -75,9 +76,7 @@ ContextShortcutDialog::ContextShortcutDialog(ContextShortcutManager *manager, QW
     m_keyWidget->setMultiKeyShortcutsAllowed(false);
     m_keyWidget->setClearButtonShown(false);
     m_keyWidget->setCheckForConflictsAgainst(KKeySequenceWidget::None);
-#if KXMLGUI_ENABLE_DEPRECATED_SINCE(6, 12)
-    m_keyWidget->setModifierlessAllowed(true);
-#endif
+    m_keyWidget->setPatterns(KKeySequenceRecorder::Key | KKeySequenceRecorder::ModifierAndKey);
     m_inheritButton = new QPushButton(i18n("Inherit Global"), this);
     m_disableButton = new QPushButton(i18n("Disable in Context"), this);
     keyRow->addWidget(new QLabel(i18n("Shortcut:"), this));
