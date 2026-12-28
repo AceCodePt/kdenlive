@@ -128,11 +128,41 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleFactory>
+#include <QTimer>
 #include <QUndoGroup>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
 static const char version[] = KDENLIVE_VERSION;
+static constexpr const char *kFloatingDockNamesProperty = "kdenliveFloatingDockNames";
+static constexpr const char *kFloatingWatchedProperty = "kdenliveFloatingWatched";
+
+namespace {
+QString floatingGeometryToString(const QRect &geometry)
+{
+    return QStringLiteral("%1,%2,%3,%4").arg(geometry.x()).arg(geometry.y()).arg(geometry.width()).arg(geometry.height());
+}
+
+QRect floatingGeometryFromString(const QString &value)
+{
+    const QStringList parts = value.split(QLatin1Char(','));
+    if (parts.size() != 4) {
+        return {};
+    }
+    bool okX = false;
+    bool okY = false;
+    bool okWidth = false;
+    bool okHeight = false;
+    const int x = parts.at(0).toInt(&okX);
+    const int y = parts.at(1).toInt(&okY);
+    const int width = parts.at(2).toInt(&okWidth);
+    const int height = parts.at(3).toInt(&okHeight);
+    if (!okX || !okY || !okWidth || !okHeight || width <= 0 || height <= 0) {
+        return {};
+    }
+    return QRect(x, y, width, height);
+}
+} // namespace
 namespace Mlt {
 class Producer;
 }
@@ -694,6 +724,13 @@ void MainWindow::init()
         }
         QWidget *window = now->window();
         if (window && window != this && qobject_cast<KDDockWidgets::QtWidgets::FloatingWindow *>(window)) {
+            if (window->property(kFloatingWatchedProperty).toBool() == false) {
+                if (KDDockWidgets::Core::DockWidget *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget()) {
+                    if (dock->floatingWindow() && KDDockWidgets::QtCommon::View_qt::asQWidget(dock->floatingWindow()->view()) == window) {
+                        ensureFloatingPaneUsableSize(dock);
+                    }
+                }
+            }
             installGlobalShortcutsOnFloatingWindow(window);
         }
     });
@@ -918,6 +955,8 @@ bool MainWindow::queryClose()
             }
         }
     }
+    captureOpenFloatingPaneGeometries();
+    saveFloatingPaneGeometries();
     // WARNING: According to KMainWindow::queryClose documentation we are not supposed to close the document here?
     KDDockWidgets::LayoutSaver dockLayout(KDDockWidgets::RestoreOption_AbsoluteFloatingDockWindows);
     KdenliveSettings::setKdockLayout(QString(dockLayout.serializeLayout()));
@@ -2592,6 +2631,7 @@ void MainWindow::raiseBin(bool unconditionally)
         bin->focusBinView();
         dock->open();
         ensureFloatingPaneUsableSize(dock->asDockWidgetController());
+        rememberFloatingPaneGeometry(dock->asDockWidgetController());
         dock->setAsCurrentTab();
     }
 }
@@ -3081,6 +3121,8 @@ void MainWindow::slotRemoveFocus()
     }
     if (KDDockWidgets::Core::DockWidget *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget()) {
         if (dock->floatingWindow()) {
+            rememberFloatingPaneGeometry(dock);
+            saveFloatingPaneGeometries();
             dock->close();
             return;
         }
@@ -3274,8 +3316,10 @@ void MainWindow::slotCloseFloatingPanes()
         }
     }
     for (KDDockWidgets::Core::DockWidget *dock : docks) {
+        rememberFloatingPaneGeometry(dock);
         dock->close();
     }
+    saveFloatingPaneGeometries();
 }
 
 void MainWindow::slotCloseFocusedFloatingPane()
@@ -3285,6 +3329,8 @@ void MainWindow::slotCloseFocusedFloatingPane()
         slotRemoveFocus();
         return;
     }
+    rememberFloatingPaneGeometry(dock);
+    saveFloatingPaneGeometries();
     dock->close();
 }
 
@@ -3310,6 +3356,202 @@ void MainWindow::installGlobalShortcutsOnFloatingWindow(QWidget *window)
     }
 }
 
+void MainWindow::watchFloatingPane(KDDockWidgets::Core::DockWidget *dock, QWidget *floatingWidget)
+{
+    if (!dock || !floatingWidget) {
+        return;
+    }
+    QStringList dockNames = floatingWidget->property(kFloatingDockNamesProperty).toStringList();
+    const QString dockName = dock->uniqueName();
+    if (!dockName.isEmpty() && !dockNames.contains(dockName)) {
+        dockNames.append(dockName);
+        floatingWidget->setProperty(kFloatingDockNamesProperty, dockNames);
+    }
+    if (!floatingWidget->property(kFloatingWatchedProperty).toBool()) {
+        floatingWidget->setProperty(kFloatingWatchedProperty, true);
+        floatingWidget->installEventFilter(this);
+    }
+}
+
+QSize MainWindow::minimumFloatingPaneSize(const QString &dockName) const
+{
+    if (dockName == QLatin1String("clipmonitor") || dockName == QLatin1String("projectmonitor")) {
+        return QSize(600, 400);
+    }
+    if (dockName.startsWith(QLatin1String("project_bin"))) {
+        return QSize(420, 300);
+    }
+    if (dockName == QLatin1String("timeline")) {
+        return QSize(480, 300);
+    }
+    if (dockName == QLatin1String("effect_stack") || dockName == QLatin1String("effect_list") || dockName == QLatin1String("transition_list")) {
+        return QSize(340, 340);
+    }
+    if (dockName == QLatin1String("mixer") || dockName == QLatin1String("audiospectrum") || dockName == QLatin1String("vectorscope") ||
+        dockName == QLatin1String("waveform") || dockName == QLatin1String("rgb_parade") || dockName == QLatin1String("histogram")) {
+        return QSize(300, 200);
+    }
+    if (dockName == QLatin1String("markers") || dockName == QLatin1String("library") || dockName == QLatin1String("subtitles") ||
+        dockName == QLatin1String("textedit") || dockName == QLatin1String("timeremap") || dockName == QLatin1String("media_browser") ||
+        dockName == QLatin1String("onlineresources") || dockName == QLatin1String("clip_properties") || dockName == QLatin1String("notes_widget")) {
+        return QSize(360, 260);
+    }
+    return QSize(320, 240);
+}
+
+QSize MainWindow::preferredFloatingPaneSize(const QString &dockName) const
+{
+    const int mainWidth = width();
+    const int mainHeight = height();
+    if (dockName == QLatin1String("clipmonitor") || dockName == QLatin1String("projectmonitor")) {
+        return QSize(qBound(640, mainWidth * 2 / 5, 960), qBound(420, mainHeight * 11 / 20, 720));
+    }
+    if (dockName.startsWith(QLatin1String("project_bin"))) {
+        return QSize(qBound(480, mainWidth / 3, 720), qBound(340, mainHeight / 2, 560));
+    }
+    if (dockName == QLatin1String("timeline")) {
+        return QSize(qBound(640, mainWidth / 2, 960), qBound(360, mainHeight / 3, 560));
+    }
+    if (dockName == QLatin1String("effect_stack") || dockName == QLatin1String("effect_list") || dockName == QLatin1String("transition_list")) {
+        return QSize(qBound(340, mainWidth / 5, 520), qBound(400, mainHeight * 3 / 5, 680));
+    }
+    if (dockName == QLatin1String("mixer") || dockName == QLatin1String("audiospectrum") || dockName == QLatin1String("vectorscope") ||
+        dockName == QLatin1String("waveform") || dockName == QLatin1String("rgb_parade") || dockName == QLatin1String("histogram")) {
+        return QSize(qBound(360, mainWidth / 4, 560), qBound(260, mainHeight / 3, 420));
+    }
+    return QSize(qBound(420, mainWidth / 3, 640), qBound(320, mainHeight / 2, 560));
+}
+
+QRect MainWindow::defaultFloatingPaneGeometry(const QString &dockName) const
+{
+    const QSize minimum = minimumFloatingPaneSize(dockName);
+    const QSize preferred = preferredFloatingPaneSize(dockName);
+    int targetWidth = qMax(minimum.width(), preferred.width());
+    int targetHeight = qMax(minimum.height(), preferred.height());
+    QScreen *targetScreen = screen();
+    if (!targetScreen) {
+        targetScreen = QGuiApplication::primaryScreen();
+    }
+    if (targetScreen) {
+        const QRect available = targetScreen->availableGeometry();
+        targetWidth = qMin(targetWidth, qMax(minimum.width(), available.width() - 40));
+        targetHeight = qMin(targetHeight, qMax(minimum.height(), available.height() - 40));
+    }
+    const QRect mainRect = frameGeometry();
+    return QRect(mainRect.x() + (mainRect.width() - targetWidth) / 2, mainRect.y() + (mainRect.height() - targetHeight) / 2, targetWidth, targetHeight);
+}
+
+QRect MainWindow::currentFloatingGeometry(QWidget *floatingWidget) const
+{
+    if (!floatingWidget || floatingWidget->isMinimized()) {
+        return {};
+    }
+    if (floatingWidget->isMaximized() || floatingWidget->isFullScreen()) {
+        const QRect normal = floatingWidget->normalGeometry();
+        if (normal.isValid() && normal.width() > 0 && normal.height() > 0) {
+            return normal;
+        }
+    }
+    return floatingWidget->geometry();
+}
+
+bool MainWindow::isFloatingGeometryOnScreen(const QRect &geometry) const
+{
+    if (!geometry.isValid()) {
+        return false;
+    }
+    const auto screens = QGuiApplication::screens();
+    for (QScreen *screen : screens) {
+        if (screen && screen->availableGeometry().intersects(geometry)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+void MainWindow::loadFloatingPaneGeometries()
+{
+    if (m_floatingPaneGeometriesLoaded) {
+        return;
+    }
+    m_floatingPaneGeometriesLoaded = true;
+    KSharedConfigPtr config = KSharedConfig::openConfig();
+    KConfigGroup group(config, QStringLiteral("FloatingPaneGeometry"));
+    const QStringList keys = group.keyList();
+    for (const QString &key : keys) {
+        const QRect geometry = floatingGeometryFromString(group.readEntry(key, QString()));
+        const QSize minimum = minimumFloatingPaneSize(key);
+        if (geometry.isValid() && geometry.width() >= minimum.width() && geometry.height() >= minimum.height()) {
+            m_floatingPaneGeometries.insert(key, geometry);
+        }
+    }
+}
+
+void MainWindow::rememberFloatingPaneGeometry(KDDockWidgets::Core::DockWidget *dock)
+{
+    if (!dock) {
+        return;
+    }
+    KDDockWidgets::Core::FloatingWindow *floating = dock->floatingWindow();
+    if (!floating) {
+        return;
+    }
+    if (QWidget *floatingWidget = KDDockWidgets::QtCommon::View_qt::asQWidget(floating->view())) {
+        rememberFloatingPaneGeometry(dock->uniqueName(), currentFloatingGeometry(floatingWidget));
+    }
+}
+
+void MainWindow::rememberFloatingPaneGeometry(const QString &dockName, const QRect &geometry)
+{
+    if (dockName.isEmpty() || !geometry.isValid()) {
+        return;
+    }
+    const QSize minimum = minimumFloatingPaneSize(dockName);
+    if (geometry.width() < minimum.width() || geometry.height() < minimum.height()) {
+        return;
+    }
+    loadFloatingPaneGeometries();
+    if (m_floatingPaneGeometries.value(dockName) != geometry) {
+        m_floatingPaneGeometries.insert(dockName, geometry);
+        m_floatingPaneGeometriesDirty = true;
+    }
+}
+
+void MainWindow::saveFloatingPaneGeometries()
+{
+    if (!m_floatingPaneGeometriesLoaded || !m_floatingPaneGeometriesDirty) {
+        return;
+    }
+    KSharedConfigPtr config = KSharedConfig::openConfig();
+    KConfigGroup group(config, QStringLiteral("FloatingPaneGeometry"));
+    for (auto it = m_floatingPaneGeometries.cbegin(); it != m_floatingPaneGeometries.cend(); ++it) {
+        group.writeEntry(it.key(), floatingGeometryToString(it.value()));
+    }
+    config->sync();
+    m_floatingPaneGeometriesDirty = false;
+}
+
+void MainWindow::captureOpenFloatingPaneGeometries()
+{
+    const auto floatingWindows = KDDockWidgets::DockRegistry::self()->floatingWindows();
+    for (KDDockWidgets::Core::FloatingWindow *floating : floatingWindows) {
+        if (!floating) {
+            continue;
+        }
+        QWidget *floatingWidget = KDDockWidgets::QtCommon::View_qt::asQWidget(floating->view());
+        if (!floatingWidget) {
+            continue;
+        }
+        const QRect geometry = currentFloatingGeometry(floatingWidget);
+        const auto docks = floating->dockWidgets();
+        for (KDDockWidgets::Core::DockWidget *dock : docks) {
+            if (dock) {
+                rememberFloatingPaneGeometry(dock->uniqueName(), geometry);
+            }
+        }
+    }
+}
+
 void MainWindow::ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *dock)
 {
     if (!dock) {
@@ -3323,25 +3565,25 @@ void MainWindow::ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *d
     if (!floatingWidget) {
         return;
     }
-    constexpr int minimumWidth = 360;
-    constexpr int minimumHeight = 240;
-    if (floatingWidget->width() >= minimumWidth && floatingWidget->height() >= minimumHeight) {
+    watchFloatingPane(dock, floatingWidget);
+    const QString dockName = dock->uniqueName();
+    const QSize minimum = minimumFloatingPaneSize(dockName);
+    const QRect current = currentFloatingGeometry(floatingWidget);
+    if (current.isValid() && current.width() >= minimum.width() && current.height() >= minimum.height()) {
+        rememberFloatingPaneGeometry(dockName, current);
         return;
     }
-    const QRect mainRect = frameGeometry();
-    int targetWidth = qBound(minimumWidth, mainRect.width() / 3, 640);
-    int targetHeight = qBound(minimumHeight, mainRect.height() / 2, 560);
-    QScreen *targetScreen = floatingWidget->screen();
-    if (!targetScreen) {
-        targetScreen = QGuiApplication::primaryScreen();
+    loadFloatingPaneGeometries();
+    QRect target;
+    const auto saved = m_floatingPaneGeometries.constFind(dockName);
+    if (saved != m_floatingPaneGeometries.constEnd() && saved.value().width() >= minimum.width() && saved.value().height() >= minimum.height() &&
+        isFloatingGeometryOnScreen(saved.value())) {
+        target = saved.value();
+    } else {
+        target = defaultFloatingPaneGeometry(dockName);
     }
-    if (targetScreen) {
-        const QRect available = targetScreen->availableGeometry();
-        targetWidth = qMin(targetWidth, qMax(minimumWidth, available.width() - 40));
-        targetHeight = qMin(targetHeight, qMax(minimumHeight, available.height() - 40));
-    }
-    const QRect target(mainRect.x() + (mainRect.width() - targetWidth) / 2, mainRect.y() + (mainRect.height() - targetHeight) / 2, targetWidth, targetHeight);
     floating->setSuggestedGeometry(target);
+    rememberFloatingPaneGeometry(dockName, currentFloatingGeometry(floatingWidget));
 }
 
 KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, const QString &objectName, QWidget *widget, KDDockWidgets::Location area,
@@ -3369,6 +3611,24 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     } else {
         guiActions = new KActionCategory(i18n("Interface"), actionCollection());
     }
+    connect(dock, &KDDockWidgets::QtWidgets::DockWidget::isOpenChanged, this, [this, dock](bool visible) {
+        auto *coreDock = dock->asDockWidgetController();
+        if (!visible) {
+            rememberFloatingPaneGeometry(coreDock);
+            saveFloatingPaneGeometries();
+            return;
+        }
+        QPointer<KDDockWidgets::QtWidgets::DockWidget> guard(dock);
+        QTimer::singleShot(0, this, [this, guard]() {
+            if (!guard) {
+                return;
+            }
+            auto *core = guard->asDockWidgetController();
+            if (core && core->floatingWindow()) {
+                ensureFloatingPaneUsableSize(core);
+            }
+        });
+    });
     auto dockAction = dock->toggleAction();
     connect(dockAction, &QAction::triggered, this, [this, dock](bool dockVisible) {
         if (!dockVisible && !KdenliveSettings::showtitlebars()) {
@@ -3379,7 +3639,12 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
             dock->close();
         }
         auto *coreDock = dock->asDockWidgetController();
-        if (dockVisible && coreDock && coreDock->floatingWindow()) {
+        if (!dockVisible) {
+            rememberFloatingPaneGeometry(coreDock);
+            saveFloatingPaneGeometries();
+            return;
+        }
+        if (coreDock && coreDock->floatingWindow()) {
             ensureFloatingPaneUsableSize(coreDock);
             coreDock->setAsCurrentTab();
             coreDock->raise();
@@ -3397,6 +3662,7 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     connect(action, &QAction::triggered, this, [this, dock]() {
         dock->open();
         ensureFloatingPaneUsableSize(dock->asDockWidgetController());
+        rememberFloatingPaneGeometry(dock->asDockWidgetController());
         dock->setAsCurrentTab();
         dock->setFocus(Qt::OtherFocusReason);
     });
@@ -3926,6 +4192,30 @@ void MainWindow::slotCopyDebugInfo()
 
 bool MainWindow::eventFilter(QObject *object, QEvent *event)
 {
+    if (object && object->isWidgetType()) {
+        const QStringList dockNames = object->property(kFloatingDockNamesProperty).toStringList();
+        if (!dockNames.isEmpty()) {
+            auto *floatingWidget = static_cast<QWidget *>(object);
+            switch (event->type()) {
+            case QEvent::Move:
+            case QEvent::Resize:
+            case QEvent::Show:
+                for (const QString &dockName : dockNames) {
+                    rememberFloatingPaneGeometry(dockName, currentFloatingGeometry(floatingWidget));
+                }
+                break;
+            case QEvent::Hide:
+            case QEvent::Close:
+                for (const QString &dockName : dockNames) {
+                    rememberFloatingPaneGeometry(dockName, currentFloatingGeometry(floatingWidget));
+                }
+                saveFloatingPaneGeometries();
+                break;
+            default:
+                break;
+            }
+        }
+    }
     switch (event->type()) {
     case QEvent::ShortcutOverride:
         if (static_cast<QKeyEvent *>(event)->key() == Qt::Key_Escape) {

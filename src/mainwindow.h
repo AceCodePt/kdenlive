@@ -260,6 +260,33 @@ private:
     void updateDockMenu();
     /** @brief Update the audio thumbnails action icon based on current zoom and toggle state */
     void updateAudioWaveformActionIcon();
+    /** @brief Track move/resize/close events for a floating pane window. */
+    void watchFloatingPane(KDDockWidgets::Core::DockWidget *dock, QWidget *floatingWidget);
+    /** @brief Restore saved floating geometry or apply a per-pane default when a floating pane opens. */
+    void ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *dock);
+    /** @brief Minimum usable floating size for a dock. */
+    QSize minimumFloatingPaneSize(const QString &dockName) const;
+    /** @brief Preferred first-open floating size for a dock. */
+    QSize preferredFloatingPaneSize(const QString &dockName) const;
+    /** @brief Default floating geometry centered on the main window. */
+    QRect defaultFloatingPaneGeometry(const QString &dockName) const;
+    /** @brief Current normal geometry of a floating window. */
+    QRect currentFloatingGeometry(QWidget *floatingWidget) const;
+    /** @brief Whether a saved geometry intersects an available screen. */
+    bool isFloatingGeometryOnScreen(const QRect &geometry) const;
+    /** @brief Load saved floating pane geometries from KConfig. */
+    void loadFloatingPaneGeometries();
+    /** @brief Remember a floating pane's geometry in memory. */
+    void rememberFloatingPaneGeometry(KDDockWidgets::Core::DockWidget *dock);
+    /** @brief Remember a floating pane geometry by dock unique name. */
+    void rememberFloatingPaneGeometry(const QString &dockName, const QRect &geometry);
+    /** @brief Persist changed floating pane geometries to KConfig. */
+    void saveFloatingPaneGeometries();
+    /** @brief Capture geometries of currently open floating windows before saving. */
+    void captureOpenFloatingPaneGeometries();
+    QMap<QString, QRect> m_floatingPaneGeometries;
+    bool m_floatingPaneGeometriesLoaded{false};
+    bool m_floatingPaneGeometriesDirty{false};
 
     OtioExport *m_otioExport{nullptr};
     OtioImport *m_otioImport{nullptr};
@@ -568,8 +595,6 @@ private Q_SLOTS:
     void slotCloseFocusedFloatingPane();
     /** @brief Make main-window global shortcuts available while a floating pane window is active. */
     void installGlobalShortcutsOnFloatingWindow(QWidget *window);
-    /** @brief Give a reopened floating pane a usable default size when its stored geometry is tiny. */
-    void ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *dock);
     void slotShutdown();
     void slotCloseAfterRender();
 
