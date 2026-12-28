@@ -287,15 +287,15 @@ QString ContextShortcutManager::paneForFocus() const
             }
         }
     }
-    if (otherWindow) {
-        return {};
-    }
     if (QWidget *focus = QApplication::focusWidget()) {
         for (QWidget *widget = focus; widget; widget = widget->parentWidget()) {
             if (auto *dock = qobject_cast<KDDockWidgets::QtWidgets::DockWidget *>(widget)) {
                 return normalizePaneName(dock->uniqueName());
             }
         }
+    }
+    if (otherWindow) {
+        return {};
     }
     if (auto *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget()) {
         return normalizePaneName(dock->uniqueName());
