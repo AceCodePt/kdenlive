@@ -566,6 +566,8 @@ private Q_SLOTS:
     void slotCloseFloatingPanes();
     /** @brief Closes the focused pane if it is hosted in a floating window. */
     void slotCloseFocusedFloatingPane();
+    /** @brief Make main-window global shortcuts available while a floating pane window is active. */
+    void installGlobalShortcutsOnFloatingWindow(QWidget *window);
     void slotShutdown();
     void slotCloseAfterRender();
 

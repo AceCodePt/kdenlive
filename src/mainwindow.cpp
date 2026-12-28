@@ -84,6 +84,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <kddockwidgets/core/DockWidget.h>
 #include <kddockwidgets/core/FloatingWindow.h>
 #include <kddockwidgets/core/MainWindow.h>
+#include <kddockwidgets/qtcommon/View.h>
+#include <kddockwidgets/qtwidgets/views/FloatingWindow.h>
 
 #include <KAboutData>
 #include <KActionCollection>
@@ -111,6 +113,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 
 #include <KConfigGroup>
 #include <QAction>
+#include <QApplication>
 #include <QClipboard>
 #include <QCollator>
 #include <QDesktopServices>
@@ -121,6 +124,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QScreen>
+#include <QSet>
 #include <QStandardPaths>
 #include <QStatusBar>
 #include <QStyleFactory>
@@ -684,6 +688,15 @@ void MainWindow::init()
     m_timelineTabs->populateActions(actionCollection());
     m_contextShortcuts = new ContextShortcutManager(this);
     m_contextShortcuts->initialize();
+    connect(qApp, &QApplication::focusChanged, this, [this](QWidget *, QWidget *now) {
+        if (!now) {
+            return;
+        }
+        QWidget *window = now->window();
+        if (window && window != this && qobject_cast<KDDockWidgets::QtWidgets::FloatingWindow *>(window)) {
+            installGlobalShortcutsOnFloatingWindow(window);
+        }
+    });
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::updateDeleteAction);
     updateDeleteAction();
     m_scopesManager->slotCheckActiveScopes();
@@ -3271,6 +3284,28 @@ void MainWindow::slotCloseFocusedFloatingPane()
     dock->close();
 }
 
+void MainWindow::installGlobalShortcutsOnFloatingWindow(QWidget *window)
+{
+    if (!window || window == this) {
+        return;
+    }
+    QSet<QAction *> existing;
+    const auto windowActions = window->actions();
+    for (QAction *action : windowActions) {
+        existing.insert(action);
+    }
+    const auto actions = actionCollection()->actions();
+    for (QAction *action : actions) {
+        if (!action || existing.contains(action)) {
+            continue;
+        }
+        if (action->shortcutContext() == Qt::WidgetShortcut || action->shortcutContext() == Qt::WidgetWithChildrenShortcut) {
+            continue;
+        }
+        window->addAction(action);
+    }
+}
+
 KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, const QString &objectName, QWidget *widget, KDDockWidgets::Location area,
                                                           KDDockWidgets::QtWidgets::DockWidget *otherDockWidget, const QSize preferredSize)
 {
@@ -3297,13 +3332,23 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         guiActions = new KActionCategory(i18n("Interface"), actionCollection());
     }
     auto dockAction = dock->toggleAction();
-    connect(dockAction, &QAction::triggered, this, [dock](bool dockVisible) {
+    connect(dockAction, &QAction::triggered, this, [this, dock](bool dockVisible) {
         if (!dockVisible && !KdenliveSettings::showtitlebars()) {
             // Hack: when titlebar is hidden and a standalone widget is hidden through its
             // menu action, empty space is not automatically reused. So we hack around by
             // showing widget again, then hiding
             dock->open();
             dock->close();
+        }
+        auto *coreDock = dock->asDockWidgetController();
+        if (dockVisible && coreDock && coreDock->floatingWindow()) {
+            coreDock->setAsCurrentTab();
+            coreDock->raise();
+            if (QWidget *floatingWindow = KDDockWidgets::QtCommon::View_qt::asQWidget(coreDock->floatingWindow()->view())) {
+                installGlobalShortcutsOnFloatingWindow(floatingWindow);
+                floatingWindow->activateWindow();
+            }
+            dock->setFocus(Qt::OtherFocusReason);
         }
     });
     guiActions->addAction(objectName, dockAction);
