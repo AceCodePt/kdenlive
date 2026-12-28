@@ -82,6 +82,8 @@ public:
 
     void loadConfig();
     void saveConfig();
+    /** @brief Apply global shortcut overrides from TOML on top of KXmlGui state. */
+    void applyGlobalShortcuts();
 
     QList<QKeySequence> logicalShortcuts(const QString &actionId) const;
     QKeySequence logicalShortcut(const QString &actionId) const;
@@ -131,6 +133,7 @@ private:
 
     MainWindow *m_window{nullptr};
     QList<ContextInfo> m_contexts;
+    QHash<QString, Binding> m_globalOverrides;
     QHash<QString, QHash<QString, Binding>> m_bindings;
     QHash<QString, QList<QKeySequence>> m_logical;
     QStringList m_active;

@@ -7,9 +7,12 @@ it. It is intended as a review guide for the code and the configuration.
 ## Overview
 
 Global shortcuts are still owned by KXmlGui and persisted in the user's local
-`kxmlgui5/kdenlive/kdenliveui.rc`. A context-manager layer overlays optional
-pane- and state-specific bindings from a dedicated TOML file. Global shortcuts
-are never copied into the TOML file.
+`kxmlgui5/kdenlive/kdenliveui.rc`. A dedicated TOML schema under
+`~/.config/kdenlive/shortcuts.toml` stores both sparse global overrides and
+pane/state-specific overrides. The manager applies those overrides on startup,
+so the TOML file also acts as a recovery snapshot when the KXmlGui configuration
+is reset or damaged. The legacy `~/.local/share/kdenlive/contextshortcuts.toml`
+path is read as a fallback when the new file does not exist.
 
 Resolution order, from lowest to highest precedence:
 
@@ -41,15 +44,19 @@ reserving its key. Unset context actions inherit the current global shortcut.
 
 ### Persistence
 
-Context overrides are stored in:
+Shortcut configuration is stored in:
 
 ```
-~/.local/share/kdenlive/contextshortcuts.toml
+~/.config/kdenlive/shortcuts.toml
 ```
 
 Schema:
 
 ```toml
+[global]
+project_bin = 'E'
+remove_focus = 'none'
+
 [contexts.timeline]
 cut_timeline_clip = 'S'
 
@@ -61,6 +68,13 @@ search_bin = '/'
 ```
 
 Values may be a shortcut string, an array of shortcut strings, or `"none"`.
+`[global]` contains only shortcuts that differ from compiled defaults. On startup
+those entries are applied on top of the KXmlGui state, then `[contexts.*]`
+overlays are resolved. Saving after a `KShortcutsDialog` edit or context edit
+refreshes the sparse global section and the context section together. This keeps
+the file usable as a recovery source after a configuration reset while stock
+keyboard schemes and KXmlGui persistence continue to work normally.
+
 TOML is parsed with header-only `toml++`; there is no runtime library link.
 
 ### Editor and actions
@@ -179,6 +193,8 @@ Plain editing keys are pane-scoped; workspace controls are global.
 
 - Verify context edits never leak into global `QAction` persistence while
   `KShortcutsDialog`, toolbar editing, preferences, or close are active.
+- Verify `~/.config/kdenlive/shortcuts.toml` restores both global and context
+  shortcuts after the local KXmlGui configuration is reset or removed.
 - Verify global defaults cleared in the local `kdenliveui.rc` do not reappear
   when switching panes.
 - Verify the same key resolves differently by focus, e.g. `Q` trims in Timeline

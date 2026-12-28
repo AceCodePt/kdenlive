@@ -1615,9 +1615,12 @@ void MainWindow::slotEditKeys()
         guiFactory()->addClient(this);
         saveNewToolbarConfig();
     });
-    connect(dialog, &QDialog::finished, this, [this]() {
+    connect(dialog, &QDialog::finished, this, [this](int result) {
         if (m_contextShortcuts) {
             m_contextShortcuts->reloadLogicalShortcuts();
+            if (result == QDialog::Accepted) {
+                m_contextShortcuts->saveConfig();
+            }
             m_contextShortcuts->resume();
         }
     });
