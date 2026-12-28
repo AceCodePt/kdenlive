@@ -18,6 +18,7 @@
 #include "timeline2/view/timelinewidget.h"
 
 #include <KActionCollection>
+#include <KConfig>
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSharedConfig>
@@ -30,6 +31,7 @@
 #include <QApplication>
 #include <QGuiApplication>
 #include <QRegularExpression>
+#include <QStandardPaths>
 #include <QTimer>
 #include <QWidget>
 
@@ -39,6 +41,11 @@ namespace {
 constexpr int kPaneSpecificity = 20;
 constexpr int kPaneStateSpecificity = 30;
 constexpr int kGlobalStateSpecificity = 10;
+
+KSharedConfigPtr contextShortcutConfig()
+{
+    return KSharedConfig::openConfig(QStringLiteral("contextshortcuts.rc"), KConfig::SimpleConfig, QStandardPaths::AppDataLocation);
+}
 } // namespace
 
 ContextShortcutManager::ContextShortcutManager(MainWindow *window)
@@ -613,7 +620,7 @@ ContextShortcutManager::Binding ContextShortcutManager::parseBinding(const QStri
 void ContextShortcutManager::loadConfig()
 {
     m_bindings.clear();
-    KSharedConfigPtr config = KSharedConfig::openConfig();
+    KSharedConfigPtr config = contextShortcutConfig();
     KConfigGroup root(config, QStringLiteral("Context Shortcuts"));
     const QStringList contextIds = root.groupList();
     for (const QString &contextId : contextIds) {
@@ -633,7 +640,7 @@ void ContextShortcutManager::loadConfig()
 
 void ContextShortcutManager::saveConfig()
 {
-    KSharedConfigPtr config = KSharedConfig::openConfig();
+    KSharedConfigPtr config = contextShortcutConfig();
     KConfigGroup oldRoot(config, QStringLiteral("Context Shortcuts"));
     oldRoot.deleteGroup();
     KConfigGroup root(config, QStringLiteral("Context Shortcuts"));
