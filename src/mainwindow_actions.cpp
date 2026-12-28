@@ -1140,6 +1140,8 @@ void MainWindow::setupActions()
     m_hamburgerMenu = KStandardAction::hamburgerMenu(nullptr, nullptr, actionCollection());
     KStandardAction::quit(this, &MainWindow::close, actionCollection());
     KStandardAction::keyBindings(this, &MainWindow::slotEditKeys, actionCollection());
+    QAction *contextShortcutsAction = addAction(QStringLiteral("options_configure_context_shortcuts"), i18n("Configure Context Shortcuts…"));
+    connect(contextShortcutsAction, &QAction::triggered, this, &MainWindow::slotEditContextShortcuts);
     KStandardAction::preferences(this, &MainWindow::slotPreferences, actionCollection());
     KStandardAction::configureNotifications(this, &MainWindow::configureNotifications, actionCollection());
     KStandardAction::fullScreen(this, &MainWindow::slotFullScreen, this, actionCollection());

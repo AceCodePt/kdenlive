@@ -74,6 +74,8 @@ list(APPEND kdenlive_SRCS
     definitions.cpp
     mainwindow.cpp
     mainwindow_actions.cpp
+    shortcuts/contextshortcutmanager.cpp
+    shortcuts/contextshortcutdialog.cpp
     kddocksetup.cpp
     mltconnection.cpp
     statusbarmessagelabel.cpp

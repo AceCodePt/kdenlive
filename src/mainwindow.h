@@ -48,6 +48,7 @@ class AudioGraphSpectrum;
 class EffectBasket;
 class EffectListWidget;
 class TransitionListWidget;
+class ContextShortcutManager;
 class KIconLoader;
 class KdenliveDoc;
 class Monitor;
@@ -85,6 +86,7 @@ public:
     friend class RenderWidget;
     friend class Monitor;
     friend class KdenliveSettingsDialog;
+    friend class ContextShortcutManager;
 
     explicit MainWindow(QWidget *parent = nullptr);
     /** @brief Initialises the main window.
@@ -314,6 +316,7 @@ private:
      * It allows one to get out of e.g. text input fields and to press another
      * shortcut. */
     QShortcut *m_shortcutRemoveFocus{nullptr};
+    ContextShortcutManager *m_contextShortcuts{nullptr};
 
     RenderWidget *m_renderWidget{nullptr};
     StatusBarMessageLabel *m_messageLabel{nullptr};
@@ -459,6 +462,8 @@ public Q_SLOTS:
 private Q_SLOTS:
     /** @brief Shows the shortcut dialog. */
     void slotEditKeys();
+    /** @brief Shows the context-specific shortcut dialog. */
+    void slotEditContextShortcuts();
     void slotEditToolbars();
     void loadDockActions();
     /** @brief Reflects setting changes to the GUI. */

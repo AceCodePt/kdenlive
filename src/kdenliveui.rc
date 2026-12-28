@@ -345,6 +345,7 @@
       <Action name="manage_cache"/>
       <Action name="run_wizard"/>
       <Action name="reset_config"/>
+      <Action name="options_configure_context_shortcuts"/>
       <Separator/>
       <Action name="themes_menu"/>
       <Action name="styles_menu"/>

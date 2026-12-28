@@ -65,6 +65,8 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "project/dialogs/temporarydata.h"
 #include "project/projectmanager.h"
 #include "scopes/scopemanager.h"
+#include "shortcuts/contextshortcutdialog.h"
+#include "shortcuts/contextshortcutmanager.h"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
@@ -682,6 +684,8 @@ void MainWindow::init()
     new JogManager(this);
 #endif
     m_timelineTabs->populateActions(actionCollection());
+    m_contextShortcuts = new ContextShortcutManager(this);
+    m_contextShortcuts->initialize();
     connect(qApp, &QApplication::focusChanged, this, &MainWindow::updateDeleteAction);
     updateDeleteAction();
     m_scopesManager->slotCheckActiveScopes();
@@ -831,6 +835,11 @@ MainWindow::~MainWindow()
 {
     disconnect(qApp, &QApplication::focusChanged, this, &MainWindow::updateDeleteAction);
     QObject::disconnect(m_deleteActionStateConnection);
+    if (m_contextShortcuts) {
+        m_contextShortcuts->suspend();
+        delete m_contextShortcuts;
+        m_contextShortcuts = nullptr;
+    }
     pCore->prepareShutdown();
     delete m_timelineTabs;
     if (m_audioSpectrum) {
@@ -1461,6 +1470,11 @@ void MainWindow::connectDocument()
     slotSwitchTimelineZone(project->getDocumentProperty(QStringLiteral("enableTimelineZone")).toInt() == 1);
     slotUpdateProjectDuration(getCurrentTimeline()->model()->duration() - 1);
     const QUuid uuid = getCurrentTimeline()->getUuid();
+    if (m_contextShortcuts) {
+        connect(project, &KdenliveDoc::docModified, m_contextShortcuts, &ContextShortcutManager::refreshContext, Qt::UniqueConnection);
+        m_contextShortcuts->connectCurrentTimeline();
+        m_contextShortcuts->refreshContext();
+    }
     m_clipMonitor->updateDocumentUuid();
     pCore->guidesList()->refreshDar();
     connect(m_projectMonitor, &Monitor::multitrackView, getCurrentTimeline()->controller(), &TimelineController::slotMultitrackView, Qt::UniqueConnection);
@@ -1528,6 +1542,9 @@ void MainWindow::connectDocument()
 
 void MainWindow::slotEditKeys()
 {
+    if (m_contextShortcuts) {
+        m_contextShortcuts->suspend();
+    }
     KShortcutsDialog *dialog = new KShortcutsDialog(KShortcutsEditor::AllActions, KShortcutsEditor::LetterShortcutsAllowed, this);
 
     KNSWidgets::Action *downloadKeybordSchemes =
@@ -1588,7 +1605,25 @@ void MainWindow::slotEditKeys()
         guiFactory()->addClient(this);
         saveNewToolbarConfig();
     });
+    connect(dialog, &QDialog::finished, this, [this]() {
+        if (m_contextShortcuts) {
+            m_contextShortcuts->reloadLogicalShortcuts();
+            m_contextShortcuts->resume();
+        }
+    });
     dialog->configure(true);
+}
+
+void MainWindow::slotEditContextShortcuts()
+{
+    if (!m_contextShortcuts) {
+        return;
+    }
+    m_contextShortcuts->suspend();
+    auto *dialog = new ContextShortcutDialog(m_contextShortcuts, this);
+    dialog->exec();
+    dialog->deleteLater();
+    m_contextShortcuts->resume();
 }
 
 void MainWindow::slotPreferences()
@@ -1675,10 +1710,16 @@ void MainWindow::cleanRestart(bool clean, bool forceQuit)
 void MainWindow::closeEvent(QCloseEvent *event)
 {
     qDebug() << ":::: CLOSE EVENT REQUESTED....";
+    if (m_contextShortcuts) {
+        m_contextShortcuts->suspend();
+    }
     KXmlGuiWindow::closeEvent(event);
     if (event->isAccepted()) {
         QApplication::exit(m_exitCode);
         return;
+    }
+    if (m_contextShortcuts) {
+        m_contextShortcuts->resume();
     }
 }
 
@@ -3167,6 +3208,9 @@ void MainWindow::slotAlignPlayheadToMousePos()
 
 void MainWindow::triggerKey(QKeyEvent *ev)
 {
+    if (m_contextShortcuts) {
+        m_contextShortcuts->refreshContext();
+    }
     // Hack: The QQuickWindow that displays fullscreen monitor does not integrate with QActions.
     // So on keypress events we parse keys and check for shortcuts in all existing actions
     QKeySequence seq;
@@ -4216,6 +4260,11 @@ void MainWindow::connectTimeline()
     pCore->monitorManager()->activateMonitor(Kdenlive::ProjectMonitor);
 
     KdenliveDoc *project = pCore->currentDoc();
+    if (m_contextShortcuts) {
+        connect(project, &KdenliveDoc::docModified, m_contextShortcuts, &ContextShortcutManager::refreshContext, Qt::UniqueConnection);
+        m_contextShortcuts->connectCurrentTimeline();
+        m_contextShortcuts->refreshContext();
+    }
     QSignalBlocker blocker(m_zoomSlider);
     m_zoomSlider->setValue(project->zoom(uuid).x());
     pCore->monitorManager()->projectMonitor()->adjustRulerSize(getCurrentTimeline()->model()->duration() - 1, project->getFilteredGuideModel(uuid));
@@ -4447,6 +4496,9 @@ QSize MainWindow::sizeHint() const
 
 void MainWindow::slotEditToolbars()
 {
+    if (m_contextShortcuts) {
+        m_contextShortcuts->suspend();
+    }
     // backup all current shortcuts
     QMap<QString, QKeySequence> shortcutBackup;
     for (auto *action : actionCollection()->actions()) {
@@ -4486,5 +4538,9 @@ void MainWindow::slotEditToolbars()
     // to the standard XML file immediately.
     if (restorationHappened) {
         actionCollection()->writeSettings();
+    }
+    if (m_contextShortcuts) {
+        m_contextShortcuts->reloadLogicalShortcuts();
+        m_contextShortcuts->resume();
     }
 }
