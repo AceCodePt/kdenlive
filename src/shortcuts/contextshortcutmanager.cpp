@@ -417,16 +417,20 @@ void ContextShortcutManager::applyEffectiveShortcuts(const QStringList &active)
         return;
     }
     ensureLogicalSnapshot();
-    QHash<QString, QList<QKeySequence>> desired = m_logical;
 
     QStringList ordered = active;
     std::stable_sort(ordered.begin(), ordered.end(),
                      [this](const QString &left, const QString &right) { return specificityFor(left) < specificityFor(right); });
 
     const KActionCollection *collection = m_window->actionCollection();
+    QHash<QString, QList<QKeySequence>> finalOverrides;
+    QHash<QString, int> winnerOrder;
+    QList<QString> overrideActions;
+    int contextOrder = 0;
     for (const QString &contextId : ordered) {
         const auto contextBindings = m_bindings.constFind(contextId);
         if (contextBindings == m_bindings.constEnd()) {
+            ++contextOrder;
             continue;
         }
         for (auto it = contextBindings->constBegin(); it != contextBindings->constEnd(); ++it) {
@@ -442,15 +446,40 @@ void ContextShortcutManager::applyEffectiveShortcuts(const QStringList &active)
                     }
                 }
             }
-            desired.insert(actionId, sequences);
-            for (const QKeySequence &sequence : sequences) {
-                for (auto dit = desired.begin(); dit != desired.end(); ++dit) {
-                    if (dit.key() == actionId) {
-                        continue;
-                    }
-                    dit.value().removeAll(sequence);
-                }
+            if (!finalOverrides.contains(actionId)) {
+                overrideActions.append(actionId);
             }
+            finalOverrides.insert(actionId, sequences);
+            winnerOrder.insert(actionId, contextOrder);
+        }
+        ++contextOrder;
+    }
+
+    // Resolve the most specific active overrides first so they shadow less specific context
+    // bindings as well as global shortcuts. Disabled overrides reserve no key and therefore do not
+    // keep a less specific override's shadow alive.
+    std::stable_sort(overrideActions.begin(), overrideActions.end(),
+                     [&winnerOrder](const QString &left, const QString &right) { return winnerOrder.value(left) > winnerOrder.value(right); });
+
+    QHash<QString, QList<QKeySequence>> desired = m_logical;
+    QList<QKeySequence> reserved;
+    for (const QString &actionId : overrideActions) {
+        const QList<QKeySequence> sequences = finalOverrides.value(actionId);
+        QList<QKeySequence> effective;
+        for (const QKeySequence &sequence : sequences) {
+            if (!reserved.contains(sequence)) {
+                effective.append(sequence);
+                reserved.append(sequence);
+            }
+        }
+        desired.insert(actionId, effective);
+    }
+    for (auto it = desired.begin(); it != desired.end(); ++it) {
+        if (finalOverrides.contains(it.key())) {
+            continue;
+        }
+        for (const QKeySequence &sequence : reserved) {
+            it.value().removeAll(sequence);
         }
     }
 
