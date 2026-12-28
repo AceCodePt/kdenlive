@@ -110,6 +110,9 @@ void MainWindow::setupActions()
         }
     });
 
+    QAction *removeFocus = addAction(QStringLiteral("remove_focus"), i18n("Remove Focus"), QIcon(), QKeySequence(Qt::Key_Escape));
+    connect(removeFocus, &QAction::triggered, this, &MainWindow::slotRemoveFocus);
+
     QAction *closeFloating = addAction(QStringLiteral("close_floating_panes"), i18n("Close All Floating Panes"));
     connect(closeFloating, &QAction::triggered, this, &MainWindow::slotCloseFloatingPanes);
     QAction *closeFocusedFloating = addAction(QStringLiteral("close_focused_floating_pane"), i18n("Close Focused Floating Pane"));

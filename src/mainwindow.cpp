@@ -199,9 +199,6 @@ void MainWindow::init()
     setCentralWidget(mainDockWindow);
     mainDockWindow->show();
 
-    m_shortcutRemoveFocus = new QShortcut(QKeySequence(QStringLiteral("Esc")), this);
-    connect(m_shortcutRemoveFocus, &QShortcut::activated, this, &MainWindow::slotRemoveFocus);
-
     /// Add Widgets
     m_timelineToolBar = toolBar(QStringLiteral("timelineToolBar"));
     m_timelineToolBarContainer = new TimelineContainer(this);
@@ -855,7 +852,6 @@ MainWindow::~MainWindow()
     // Core::mediaUnavailable.reset();
     delete m_projectMonitor;
     delete m_clipMonitor;
-    delete m_shortcutRemoveFocus;
     delete m_effectList2;
     delete m_compositionList;
     delete m_loadingDialog;
@@ -3066,6 +3062,12 @@ void MainWindow::slotRemoveFocus()
             return;
         }
     }
+    if (KDDockWidgets::Core::DockWidget *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget()) {
+        if (dock->floatingWindow()) {
+            dock->close();
+            return;
+        }
+    }
     if (getCurrentTimeline()) {
         getCurrentTimeline()->setFocus();
     }
@@ -3263,6 +3265,7 @@ void MainWindow::slotCloseFocusedFloatingPane()
 {
     KDDockWidgets::Core::DockWidget *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget();
     if (!dock || !dock->floatingWindow()) {
+        slotRemoveFocus();
         return;
     }
     dock->close();

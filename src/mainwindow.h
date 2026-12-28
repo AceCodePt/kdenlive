@@ -16,7 +16,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QMap>
 #include <QProcessEnvironment>
 #include <QProgressDialog>
-#include <QShortcut>
 #include <QString>
 #include <QUndoView>
 #include <QUuid>
@@ -311,11 +310,6 @@ private:
     /** Action names that can be used in the slotDoAction() slot, with their i18n() names */
     QStringList m_actionNames;
 
-    /** @brief Shortcut to remove the focus from any element.
-     *
-     * It allows one to get out of e.g. text input fields and to press another
-     * shortcut. */
-    QShortcut *m_shortcutRemoveFocus{nullptr};
     ContextShortcutManager *m_contextShortcuts{nullptr};
 
     RenderWidget *m_renderWidget{nullptr};
