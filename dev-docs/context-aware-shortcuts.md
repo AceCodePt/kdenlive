@@ -93,6 +93,9 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 - Opening a pane through its toggle action now raises, activates, and focuses a
   floating dock. The opened floating window receives the main-window shortcut
   actions so shortcuts continue to work while it is active.
+- Reopening a hidden pane that was last floating enforces a usable default
+  floating size (at least 360x240, scaled relative to the main window) instead
+  of inheriting KDDockWidgets' tiny minimum geometry.
 - `ContextShortcutDialog` uses `KKeySequenceWidget::setPatterns(Key |
   ModifierAndKey)` for single-key recording.
 - `monitor_time_zoomin`, `monitor_time_zoomout`, and `monitor_time_zoomreset`

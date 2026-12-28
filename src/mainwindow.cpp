@@ -2591,6 +2591,7 @@ void MainWindow::raiseBin(bool unconditionally)
         }
         bin->focusBinView();
         dock->open();
+        ensureFloatingPaneUsableSize(dock->asDockWidgetController());
         dock->setAsCurrentTab();
     }
 }
@@ -3309,6 +3310,40 @@ void MainWindow::installGlobalShortcutsOnFloatingWindow(QWidget *window)
     }
 }
 
+void MainWindow::ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *dock)
+{
+    if (!dock) {
+        return;
+    }
+    KDDockWidgets::Core::FloatingWindow *floating = dock->floatingWindow();
+    if (!floating) {
+        return;
+    }
+    QWidget *floatingWidget = KDDockWidgets::QtCommon::View_qt::asQWidget(floating->view());
+    if (!floatingWidget) {
+        return;
+    }
+    constexpr int minimumWidth = 360;
+    constexpr int minimumHeight = 240;
+    if (floatingWidget->width() >= minimumWidth && floatingWidget->height() >= minimumHeight) {
+        return;
+    }
+    const QRect mainRect = frameGeometry();
+    int targetWidth = qBound(minimumWidth, mainRect.width() / 3, 640);
+    int targetHeight = qBound(minimumHeight, mainRect.height() / 2, 560);
+    QScreen *targetScreen = floatingWidget->screen();
+    if (!targetScreen) {
+        targetScreen = QGuiApplication::primaryScreen();
+    }
+    if (targetScreen) {
+        const QRect available = targetScreen->availableGeometry();
+        targetWidth = qMin(targetWidth, qMax(minimumWidth, available.width() - 40));
+        targetHeight = qMin(targetHeight, qMax(minimumHeight, available.height() - 40));
+    }
+    const QRect target(mainRect.x() + (mainRect.width() - targetWidth) / 2, mainRect.y() + (mainRect.height() - targetHeight) / 2, targetWidth, targetHeight);
+    floating->setSuggestedGeometry(target);
+}
+
 KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, const QString &objectName, QWidget *widget, KDDockWidgets::Location area,
                                                           KDDockWidgets::QtWidgets::DockWidget *otherDockWidget, const QSize preferredSize)
 {
@@ -3345,6 +3380,7 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         }
         auto *coreDock = dock->asDockWidgetController();
         if (dockVisible && coreDock && coreDock->floatingWindow()) {
+            ensureFloatingPaneUsableSize(coreDock);
             coreDock->setAsCurrentTab();
             coreDock->raise();
             if (QWidget *floatingWindow = KDDockWidgets::QtCommon::View_qt::asQWidget(coreDock->floatingWindow()->view())) {
@@ -3358,8 +3394,9 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
     const QString actionText = KLocalizedString::removeAcceleratorMarker(dockAction->text());
     QAction *action = new QAction(i18n("Raise %1", actionText), this);
     action->setData(QStringLiteral("_raise"));
-    connect(action, &QAction::triggered, this, [dock]() {
+    connect(action, &QAction::triggered, this, [this, dock]() {
         dock->open();
+        ensureFloatingPaneUsableSize(dock->asDockWidgetController());
         dock->setAsCurrentTab();
         dock->setFocus(Qt::OtherFocusReason);
     });

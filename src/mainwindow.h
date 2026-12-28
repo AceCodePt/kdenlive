@@ -568,6 +568,8 @@ private Q_SLOTS:
     void slotCloseFocusedFloatingPane();
     /** @brief Make main-window global shortcuts available while a floating pane window is active. */
     void installGlobalShortcutsOnFloatingWindow(QWidget *window);
+    /** @brief Give a reopened floating pane a usable default size when its stored geometry is tiny. */
+    void ensureFloatingPaneUsableSize(KDDockWidgets::Core::DockWidget *dock);
     void slotShutdown();
     void slotCloseAfterRender();
 
