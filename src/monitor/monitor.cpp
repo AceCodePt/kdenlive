@@ -3230,6 +3230,27 @@ void Monitor::slotZoomReset()
     m_glMonitor->slotZoomReset();
 }
 
+void Monitor::slotTimeZoomIn()
+{
+    if (m_glMonitor) {
+        m_glMonitor->getControllerProxy()->zoomTimeIn();
+    }
+}
+
+void Monitor::slotTimeZoomOut()
+{
+    if (m_glMonitor) {
+        m_glMonitor->getControllerProxy()->zoomTimeOut();
+    }
+}
+
+void Monitor::slotTimeZoomReset()
+{
+    if (m_glMonitor) {
+        m_glMonitor->getControllerProxy()->resetTimeZoom();
+    }
+}
+
 void Monitor::setConsumerProperty(const QString &name, const QString &value)
 {
     m_glMonitor->setConsumerProperty(name, value);

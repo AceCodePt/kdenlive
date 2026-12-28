@@ -119,7 +119,16 @@ public:
     double timeZoomOffset() const;
     void setTimeZoomFactor(double factor);
     void setTimeZoomOffset(double offset);
-    void resetTimeZoom();
+    /** @brief Zoom the monitor time ruler in around the current playhead.
+     *  @param rulerWidth optional ruler width in pixels for the minimum zoom clamp
+     */
+    Q_INVOKABLE void zoomTimeIn(double rulerWidth = 0.0);
+    /** @brief Zoom the monitor time ruler out around the current playhead. */
+    Q_INVOKABLE void zoomTimeOut();
+    /** @brief Reset the monitor time ruler zoom. */
+    Q_INVOKABLE void resetTimeZoom();
+    /** @brief Recenter the time ruler zoom on the current playhead. */
+    void centerTimeZoomOnPlayhead();
     /** brief: Activate clip monitor if param is true, project monitor otherwise
      * */
     Q_INVOKABLE void activateClipMonitor(bool isClipMonitor);

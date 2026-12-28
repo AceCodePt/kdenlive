@@ -95,11 +95,19 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   actions so shortcuts continue to work while it is active.
 - `ContextShortcutDialog` uses `KKeySequenceWidget::setPatterns(Key |
   ModifierAndKey)` for single-key recording.
+- `monitor_time_zoomin`, `monitor_time_zoomout`, and `monitor_time_zoomreset`
+  zoom the active monitor's time ruler (and audio waveform) around the playhead.
+  They share the same `MonitorProxy::zoomTimeIn` / `zoomTimeOut` logic used by
+  `Ctrl`+wheel on the ruler. The older `monitor_zoomin` / `monitor_zoomout` /
+  `monitor_zoomreset` actions remain pixel/image zoom controls and are not bound
+  to keys in the monitor contexts.
 
 ## Applied keyboard layout
 
 The layout below is the configuration currently applied in the user's dotfiles.
-Plain editing keys are pane-scoped; workspace controls are global.
+Plain editing keys are pane-scoped; workspace controls are global. `Ctrl++` /
+`Ctrl+-` / `Ctrl+0` always zoom the time axis of the focused surface (timeline or
+monitor ruler), not the rendered video pixels.
 
 ### Global workspace controls
 
@@ -148,7 +156,7 @@ Plain editing keys are pane-scoped; workspace controls are global.
 | `{` / `}` | Clip zone start/end |
 | `I` / `O` | Set clip zone in/out |
 | `m` | Add clip marker |
-| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Monitor zoom in/out/reset |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler/waveform in/out/reset around playhead |
 
 ### Project Monitor
 
@@ -160,7 +168,7 @@ Plain editing keys are pane-scoped; workspace controls are global.
 | `{` / `}` | Previous/next timeline marker |
 | `I` / `O` | Set timeline zone in/out |
 | `m` | Add timeline marker |
-| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Monitor zoom in/out/reset |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler in/out/reset around playhead |
 
 ### Project Bin
 
@@ -200,6 +208,9 @@ Plain editing keys are pane-scoped; workspace controls are global.
 - Verify the same key resolves differently by focus, e.g. `Q` trims in Timeline
   and closes a floating Project Bin, and `Alt+H/L` jumps edit points, clip
   bounds, or zone bounds depending on the focused monitor.
+- Verify `Ctrl++` / `Ctrl+-` / `Ctrl+0` in the Clip and Project Monitors zoom
+  and reset the time ruler/waveform around the playhead rather than changing
+  the rendered image zoom.
 - Verify floating and fullscreen panes use their pane context and still receive
   global shortcuts.
 - Check TOML parsing/writing for arrays, nested contexts, and `"none"`.

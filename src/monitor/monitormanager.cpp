@@ -584,6 +584,21 @@ void MonitorManager::setupActions()
     connect(monitorZoomReset, &QAction::triggered, this, &MonitorManager::slotZoomReset);
     pCore->window()->addAction(QStringLiteral("monitor_zoomreset"), monitorZoomReset, {}, QStringLiteral("monitor"));
 
+    QAction *monitorTimeZoomIn = new QAction(i18n("Zoom In Monitor Time Ruler"), this);
+    monitorTimeZoomIn->setIcon(QIcon::fromTheme(QStringLiteral("zoom-in")));
+    connect(monitorTimeZoomIn, &QAction::triggered, this, &MonitorManager::slotTimeZoomIn);
+    pCore->window()->addAction(QStringLiteral("monitor_time_zoomin"), monitorTimeZoomIn, {}, QStringLiteral("monitor"));
+
+    QAction *monitorTimeZoomOut = new QAction(i18n("Zoom Out Monitor Time Ruler"), this);
+    monitorTimeZoomOut->setIcon(QIcon::fromTheme(QStringLiteral("zoom-out")));
+    connect(monitorTimeZoomOut, &QAction::triggered, this, &MonitorManager::slotTimeZoomOut);
+    pCore->window()->addAction(QStringLiteral("monitor_time_zoomout"), monitorTimeZoomOut, {}, QStringLiteral("monitor"));
+
+    QAction *monitorTimeZoomReset = new QAction(i18n("Reset Monitor Time Ruler Zoom"), this);
+    monitorTimeZoomReset->setIcon(QIcon::fromTheme(QStringLiteral("zoom-original")));
+    connect(monitorTimeZoomReset, &QAction::triggered, this, &MonitorManager::slotTimeZoomReset);
+    pCore->window()->addAction(QStringLiteral("monitor_time_zoomreset"), monitorTimeZoomReset, {}, QStringLiteral("monitor"));
+
     QAction *monitorSeekBackward = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Rewind"), this);
     connect(monitorSeekBackward, &QAction::triggered, this, [&](bool) { MonitorManager::slotRewind(); });
     pCore->window()->addAction(QStringLiteral("monitor_seek_backward"), monitorSeekBackward, Qt::Key_J, QStringLiteral("navandplayback"));
@@ -886,6 +901,27 @@ void MonitorManager::slotZoomReset()
 {
     if (m_activeMonitor) {
         static_cast<Monitor *>(m_activeMonitor)->slotZoomReset();
+    }
+}
+
+void MonitorManager::slotTimeZoomIn()
+{
+    if (m_activeMonitor) {
+        static_cast<Monitor *>(m_activeMonitor)->slotTimeZoomIn();
+    }
+}
+
+void MonitorManager::slotTimeZoomOut()
+{
+    if (m_activeMonitor) {
+        static_cast<Monitor *>(m_activeMonitor)->slotTimeZoomOut();
+    }
+}
+
+void MonitorManager::slotTimeZoomReset()
+{
+    if (m_activeMonitor) {
+        static_cast<Monitor *>(m_activeMonitor)->slotTimeZoomReset();
     }
 }
 

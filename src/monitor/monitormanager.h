@@ -134,6 +134,12 @@ private Q_SLOTS:
     void slotZoomOut();
     /** @brief Reset monitor zoom to normal */
     void slotZoomReset();
+    /** @brief Zoom in active monitor time ruler around the playhead */
+    void slotTimeZoomIn();
+    /** @brief Zoom out active monitor time ruler around the playhead */
+    void slotTimeZoomOut();
+    /** @brief Reset active monitor time ruler zoom */
+    void slotTimeZoomReset();
     /** @brief Trigger refresh of both monitors */
     void forceProjectMonitorRefresh();
     /** @brief Enables / disables effect scene*/

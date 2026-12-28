@@ -112,36 +112,12 @@ Rectangle {
 
     function zoomInRuler(xPos)
     {
-        var currentX = playhead.x
-        var currentCursor = playhead.x + playhead.width / 2 + ruler.rulerZoomOffset
-        
-        // Adjust zoom factor
-        monitorController.timeZoomFactor = Math.min(1, monitorController.timeZoomFactor / 1.2)
-        if (monitorController.timeZoomFactor * ruler.width < K.UiUtils.baseSizeMedium / 2) {
-            // Don't allow too large zoom
-            monitorController.timeZoomFactor = K.UiUtils.baseSizeMedium / 2 / ruler.width
-        }
-        // Always try to have cursor pos centered in zoom
-        var cursorPos = Math.max(0, ruler.monitorController.position / ruler.duration - monitorController.timeZoomFactor / 2)
-        if (cursorPos + monitorController.timeZoomFactor > 1) {
-            cursorPos = 1 - monitorController.timeZoomFactor
-        }
-        monitorController.timeZoomOffset = cursorPos
+        monitorController.zoomTimeIn(ruler.width)
     }
     
     function zoomOutRuler(xPos)
     {
-        monitorController.timeZoomFactor = Math.min(1, monitorController.timeZoomFactor * 1.2)
-        if (monitorController.timeZoomFactor == 1) {
-            monitorController.timeZoomOffset = 0
-        } else {
-            // Always try to have cursor pos centered in zoom
-            let cursorPos = Math.max(0, ruler.monitorController.position / ruler.duration - monitorController.timeZoomFactor / 2)
-            if (cursorPos + monitorController.timeZoomFactor > 1) {
-                cursorPos = 1 - monitorController.timeZoomFactor
-            }
-            monitorController.timeZoomOffset = cursorPos
-        }
+        monitorController.zoomTimeOut()
     }
 
     onSeekingFinishedChanged : {

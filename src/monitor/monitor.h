@@ -139,6 +139,12 @@ public:
     void slotZoomOut();
     /** @brief Reset monitor zoom to normal */
     void slotZoomReset();
+    /** @brief Zoom in the active monitor time ruler around the playhead */
+    void slotTimeZoomIn();
+    /** @brief Zoom out the active monitor time ruler around the playhead */
+    void slotTimeZoomOut();
+    /** @brief Reset active monitor time ruler zoom */
+    void slotTimeZoomReset();
     /** @brief Set a property on the MLT consumer */
     void setConsumerProperty(const QString &name, const QString &value);
     /** @brief Play or Loop zone sets a fake "out" on the producer. It is necessary to reset this before reloading the producer */

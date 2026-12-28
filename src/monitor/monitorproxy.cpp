@@ -397,12 +397,68 @@ void MonitorProxy::setTimeZoomOffset(double offset)
     Q_EMIT timeZoomOffsetChanged();
 }
 
+void MonitorProxy::zoomTimeIn(double rulerWidth)
+{
+    constexpr double zoomStep = 1.2;
+    constexpr double minZoomFactor = 0.001;
+    constexpr double minRulerPixelsPerFrame = 8.0;
+    const double width = rulerWidth > 0.0 ? rulerWidth : (q ? q->width() : 0.0);
+    double factor = qMin(1.0, m_timeZoomFactor / zoomStep);
+    if (width > 0.0 && factor * width < minRulerPixelsPerFrame) {
+        factor = minRulerPixelsPerFrame / width;
+    }
+    factor = qBound(minZoomFactor, factor, 1.0);
+    if (!qFuzzyCompare(m_timeZoomFactor, factor)) {
+        m_timeZoomFactor = factor;
+        Q_EMIT timeZoomFactorChanged();
+    }
+    centerTimeZoomOnPlayhead();
+}
+
+void MonitorProxy::zoomTimeOut()
+{
+    constexpr double zoomStep = 1.2;
+    double factor = m_timeZoomFactor * zoomStep;
+    if (factor >= 1.0 - 1e-6) {
+        factor = 1.0;
+    }
+    if (!qFuzzyCompare(m_timeZoomFactor, factor)) {
+        m_timeZoomFactor = factor;
+        Q_EMIT timeZoomFactorChanged();
+    }
+    centerTimeZoomOnPlayhead();
+}
+
+void MonitorProxy::centerTimeZoomOnPlayhead()
+{
+    double offset = 0.0;
+    const double duration = q ? q->duration() : 0;
+    if (m_timeZoomFactor < 1.0 && duration > 0.0) {
+        const double position = qBound(0.0, double(m_position), duration);
+        offset = qMax(0.0, position / duration - m_timeZoomFactor / 2.0);
+        if (offset + m_timeZoomFactor > 1.0) {
+            offset = 1.0 - m_timeZoomFactor;
+        }
+        offset = qBound(0.0, offset, 1.0);
+    }
+    if (!qFuzzyCompare(m_timeZoomOffset, offset)) {
+        m_timeZoomOffset = offset;
+        Q_EMIT timeZoomOffsetChanged();
+    }
+}
+
 void MonitorProxy::resetTimeZoom()
 {
-    m_timeZoomFactor = 1;
-    m_timeZoomOffset = 0;
-    Q_EMIT timeZoomFactorChanged();
-    Q_EMIT timeZoomOffsetChanged();
+    const bool factorChanged = !qFuzzyCompare(m_timeZoomFactor, 1.0);
+    const bool offsetChanged = !qFuzzyCompare(m_timeZoomOffset, 0.0);
+    m_timeZoomFactor = 1.0;
+    m_timeZoomOffset = 0.0;
+    if (factorChanged) {
+        Q_EMIT timeZoomFactorChanged();
+    }
+    if (offsetChanged) {
+        Q_EMIT timeZoomOffsetChanged();
+    }
 }
 
 void MonitorProxy::extractFrameToFile(int frame_position, const QStringList &pathInfo, bool addToProject, bool useSourceProfile)
