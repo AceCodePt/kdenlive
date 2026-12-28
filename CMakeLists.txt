@@ -130,6 +130,7 @@ find_package(Qt${QT_MAJOR_VERSION}
 )
 
 find_package(KDDockWidgets-qt6 2.4.0 REQUIRED)
+find_package(tomlplusplus REQUIRED CONFIG)
 
 if(USE_DBUS)
     find_package(KF${KF_MAJOR} ${KF_DEP_VERSION} REQUIRED COMPONENTS DBusAddons)

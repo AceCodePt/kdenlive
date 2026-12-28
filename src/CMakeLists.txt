@@ -314,6 +314,9 @@ target_link_libraries(kdenliveLib PUBLIC
 
 target_link_libraries(kdenliveLib PUBLIC KDAB::kddockwidgets)
 
+get_target_property(TOMLPLUSPLUS_INCLUDE_DIR tomlplusplus::tomlplusplus INTERFACE_INCLUDE_DIRECTORIES)
+target_include_directories(kdenliveLib PRIVATE ${TOMLPLUSPLUS_INCLUDE_DIR})
+
 target_link_libraries(kdenliveLib PUBLIC FFmpeg::FFmpeg)
 
 if(WIN32)

@@ -18,10 +18,9 @@
 #include "timeline2/view/timelinewidget.h"
 
 #include <KActionCollection>
-#include <KConfig>
-#include <KConfigGroup>
 #include <KLocalizedString>
-#include <KSharedConfig>
+
+#include <toml++/toml.hpp>
 
 #include <kddockwidgets/core/DockRegistry.h>
 #include <kddockwidgets/core/DockWidget.h>
@@ -29,22 +28,29 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QDebug>
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
 #include <QGuiApplication>
 #include <QRegularExpression>
+#include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QWidget>
 
 #include <algorithm>
+#include <functional>
+#include <sstream>
 
 namespace {
 constexpr int kPaneSpecificity = 20;
 constexpr int kPaneStateSpecificity = 30;
 constexpr int kGlobalStateSpecificity = 10;
 
-KSharedConfigPtr contextShortcutConfig()
+QString contextShortcutPath()
 {
-    return KSharedConfig::openConfig(QStringLiteral("contextshortcuts.rc"), KConfig::SimpleConfig, QStandardPaths::AppDataLocation);
+    return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + QStringLiteral("/contextshortcuts.toml");
 }
 } // namespace
 
@@ -620,16 +626,42 @@ ContextShortcutManager::Binding ContextShortcutManager::parseBinding(const QStri
 void ContextShortcutManager::loadConfig()
 {
     m_bindings.clear();
-    KSharedConfigPtr config = contextShortcutConfig();
-    KConfigGroup root(config, QStringLiteral("Context Shortcuts"));
-    const QStringList contextIds = root.groupList();
-    for (const QString &contextId : contextIds) {
-        KConfigGroup contextGroup(&root, contextId);
-        const QStringList actionIds = contextGroup.keyList();
-        for (const QString &actionId : actionIds) {
-            const Binding binding = parseBinding(contextGroup.readEntry(actionId, QString()));
-            if (binding.isSet()) {
-                m_bindings[contextId].insert(actionId, binding);
+    const QString path = contextShortcutPath();
+    QFile file(path);
+    if (file.exists() && file.open(QIODevice::ReadOnly)) {
+        const QByteArray data = file.readAll();
+        if (!data.trimmed().isEmpty()) {
+            const toml::parse_result result = toml::parse(std::string_view(data.constData(), size_t(data.size())), path.toStdString());
+            if (!result) {
+                const std::string_view description = result.error().description();
+                qWarning() << "Failed to parse context shortcut config" << path << QString::fromUtf8(description.data(), int(description.size()));
+            } else if (const toml::table *contexts = result.table()["contexts"].as_table()) {
+                std::function<void(const toml::table &, const QStringList &)> parseTable;
+                parseTable = [&](const toml::table &table, const QStringList &prefix) {
+                    for (const auto &[key, node] : table) {
+                        const QString keyString = QString::fromUtf8(key.str().data(), int(key.str().size()));
+                        if (const auto *subTable = node.as_table()) {
+                            parseTable(*subTable, prefix + QStringList{keyString});
+                        } else if (const auto *stringValue = node.as_string()) {
+                            const Binding binding = parseBinding(QString::fromStdString(stringValue->get()));
+                            if (binding.isSet()) {
+                                m_bindings[prefix.join(QLatin1Char('.'))].insert(keyString, binding);
+                            }
+                        } else if (const auto *arrayValue = node.as_array()) {
+                            QStringList parts;
+                            for (const auto &element : *arrayValue) {
+                                if (const auto *item = element.as_string()) {
+                                    parts.append(QString::fromStdString(item->get()));
+                                }
+                            }
+                            const Binding binding = parseBinding(parts.join(QStringLiteral(", ")));
+                            if (binding.isSet()) {
+                                m_bindings[prefix.join(QLatin1Char('.'))].insert(keyString, binding);
+                            }
+                        }
+                    }
+                };
+                parseTable(*contexts, {});
             }
         }
     }
@@ -640,23 +672,57 @@ void ContextShortcutManager::loadConfig()
 
 void ContextShortcutManager::saveConfig()
 {
-    KSharedConfigPtr config = contextShortcutConfig();
-    KConfigGroup oldRoot(config, QStringLiteral("Context Shortcuts"));
-    oldRoot.deleteGroup();
-    KConfigGroup root(config, QStringLiteral("Context Shortcuts"));
+    toml::table contexts;
+    std::function<toml::table *(toml::table &, const QStringList &, int)> ensureTable;
+    ensureTable = [&](toml::table &parent, const QStringList &parts, int index) -> toml::table * {
+        const std::string key = parts.at(index).toStdString();
+        toml::table *child = parent[key].as_table();
+        if (!child) {
+            auto result = parent.insert_or_assign(key, toml::table{});
+            child = result.first->second.as_table();
+        }
+        if (!child) {
+            return nullptr;
+        }
+        if (index == parts.size() - 1) {
+            return child;
+        }
+        return ensureTable(*child, parts, index + 1);
+    };
+
     for (auto ctxIt = m_bindings.constBegin(); ctxIt != m_bindings.constEnd(); ++ctxIt) {
         if (ctxIt.value().isEmpty()) {
             continue;
         }
-        KConfigGroup contextGroup(&root, ctxIt.key());
+        toml::table *contextTable = ensureTable(contexts, ctxIt.key().split(QLatin1Char('.')), 0);
+        if (!contextTable) {
+            continue;
+        }
         for (auto it = ctxIt.value().constBegin(); it != ctxIt.value().constEnd(); ++it) {
             if (!it.value().isSet()) {
                 continue;
             }
-            contextGroup.writeEntry(it.key(), serializeBinding(it.value()));
+            contextTable->insert_or_assign(it.key().toStdString(), serializeBinding(it.value()).toStdString());
         }
     }
-    config->syncNow();
+
+    const QString path = contextShortcutPath();
+    QDir().mkpath(QFileInfo(path).absolutePath());
+    QSaveFile file(path);
+    if (!file.open(QIODevice::WriteOnly | QIODevice::Text)) {
+        qWarning() << "Failed to open context shortcut config for writing" << path << file.errorString();
+        return;
+    }
+    std::ostringstream output;
+    output << "# Context-specific Kdenlive shortcut overrides.\n"
+           << "# Action values are shortcut strings, an array of shortcut strings, or \"none\".\n\n";
+    toml::table root;
+    root.insert_or_assign(QStringLiteral("contexts").toStdString(), std::move(contexts));
+    output << toml::toml_formatter{root} << '\n';
+    file.write(QByteArray::fromStdString(output.str()));
+    if (!file.commit()) {
+        qWarning() << "Failed to save context shortcut config" << path << file.errorString();
+    }
 }
 
 bool ContextShortcutManager::hasBinding(const QString &contextId, const QString &actionId) const
