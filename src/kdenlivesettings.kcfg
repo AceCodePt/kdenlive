@@ -1210,7 +1210,7 @@
 
     <entry name="alwaysShowMonitorAudio" type="Bool">
       <label>Always display audio thumbs in clip monitor.</label>
-      <default>false</default>
+      <default>true</default>
     </entry>
 
     <entry name="displayAudioOverlay" type="Bool">

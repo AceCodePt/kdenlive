@@ -93,6 +93,9 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 - Opening a pane through its toggle action now raises, activates, and focuses a
   floating dock. The opened floating window receives the main-window shortcut
   actions so shortcuts continue to work while it is active.
+- Clip Monitor audio thumbnails are shown by default
+  (`alwaysShowMonitorAudio = true`) so waveform/ruler zoom work without relying
+  on hovering over the lower third of the monitor.
 - Floating panes use per-dock minimum and preferred sizes instead of
   KDDockWidgets' tiny minimum geometry (for example monitors require at least
   600x400 and open around 40% of the main window width by default). Move/resize
