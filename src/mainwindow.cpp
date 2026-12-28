@@ -81,6 +81,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #endif
 
 #include <kddockwidgets/core/DockRegistry.h>
+#include <kddockwidgets/core/DockWidget.h>
 #include <kddockwidgets/core/FloatingWindow.h>
 #include <kddockwidgets/core/MainWindow.h>
 
@@ -3236,6 +3237,35 @@ void MainWindow::triggerKey(QKeyEvent *ev)
         }
     }
     QWidget::keyPressEvent(ev);
+}
+
+void MainWindow::slotCloseFloatingPanes()
+{
+    const auto floatingWindows = KDDockWidgets::DockRegistry::self()->floatingWindows();
+    QList<KDDockWidgets::Core::DockWidget *> docks;
+    for (KDDockWidgets::Core::FloatingWindow *floatingWindow : floatingWindows) {
+        if (!floatingWindow) {
+            continue;
+        }
+        const auto floatingDocks = floatingWindow->dockWidgets();
+        for (KDDockWidgets::Core::DockWidget *dock : floatingDocks) {
+            if (dock) {
+                docks.append(dock);
+            }
+        }
+    }
+    for (KDDockWidgets::Core::DockWidget *dock : docks) {
+        dock->close();
+    }
+}
+
+void MainWindow::slotCloseFocusedFloatingPane()
+{
+    KDDockWidgets::Core::DockWidget *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget();
+    if (!dock || !dock->floatingWindow()) {
+        return;
+    }
+    dock->close();
 }
 
 KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, const QString &objectName, QWidget *widget, KDDockWidgets::Location area,

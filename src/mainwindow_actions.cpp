@@ -110,6 +110,11 @@ void MainWindow::setupActions()
         }
     });
 
+    QAction *closeFloating = addAction(QStringLiteral("close_floating_panes"), i18n("Close All Floating Panes"));
+    connect(closeFloating, &QAction::triggered, this, &MainWindow::slotCloseFloatingPanes);
+    QAction *closeFocusedFloating = addAction(QStringLiteral("close_focused_floating_pane"), i18n("Close Focused Floating Pane"));
+    connect(closeFocusedFloating, &QAction::triggered, this, &MainWindow::slotCloseFocusedFloatingPane);
+
     QAction *switchAction = addAction(QStringLiteral("show_titlebars"), i18n("Show Title Bars"));
     switchAction->setCheckable(true);
     switchAction->setChecked(KdenliveSettings::showtitlebars());

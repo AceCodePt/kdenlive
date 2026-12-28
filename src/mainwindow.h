@@ -568,6 +568,10 @@ private Q_SLOTS:
 
     /** @brief Removes the focus of anything. */
     void slotRemoveFocus();
+    /** @brief Closes all panes currently hosted in floating windows. */
+    void slotCloseFloatingPanes();
+    /** @brief Closes the focused pane if it is hosted in a floating window. */
+    void slotCloseFocusedFloatingPane();
     void slotShutdown();
     void slotCloseAfterRender();
 
