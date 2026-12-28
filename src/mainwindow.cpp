@@ -87,6 +87,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KActionMenu>
 #include <KColorScheme>
 #include <KColorSchemeMenu>
+#include <KCommandBar>
 #include <KConfigDialog>
 #include <KCoreAddons>
 #include <KDualAction>
@@ -3012,7 +3013,20 @@ void MainWindow::applyZoomLevelButtonStyling()
 
 void MainWindow::slotRemoveFocus()
 {
-    getCurrentTimeline()->setFocus();
+    const auto commandBars = findChildren<KCommandBar *>(QString(), Qt::FindDirectChildrenOnly);
+    for (KCommandBar *commandBar : commandBars) {
+        if (commandBar->isVisible()) {
+            commandBar->hide();
+            commandBar->deleteLater();
+            if (getCurrentTimeline()) {
+                getCurrentTimeline()->setFocus();
+            }
+            return;
+        }
+    }
+    if (getCurrentTimeline()) {
+        getCurrentTimeline()->setFocus();
+    }
 }
 
 void MainWindow::slotShutdown()
