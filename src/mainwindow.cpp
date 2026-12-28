@@ -3628,6 +3628,19 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
                 ensureFloatingPaneUsableSize(core);
             }
         });
+        QTimer::singleShot(50, this, [this, guard]() {
+            if (!guard || !guard->isVisible()) {
+                return;
+            }
+            auto *core = guard->asDockWidgetController();
+            if (!core || !core->floatingWindow()) {
+                return;
+            }
+            if (auto *monitor = qobject_cast<Monitor *>(guard->widget())) {
+                pCore->monitorManager()->activateMonitor(monitor->id(), false);
+                monitor->refreshMonitor(true);
+            }
+        });
     });
     auto dockAction = dock->toggleAction();
     connect(dockAction, &QAction::triggered, this, [this, dock](bool dockVisible) {

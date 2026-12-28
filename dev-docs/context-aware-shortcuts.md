@@ -96,6 +96,9 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 - Clip Monitor audio thumbnails are shown by default
   (`alwaysShowMonitorAudio = true`) so waveform/ruler zoom work without relying
   on hovering over the lower third of the monitor.
+- Opening a floating Clip/Project Monitor reactivates and refreshes it once
+  the floating window is visible, so the first frame renders immediately even
+  when the clip was selected while the monitor was hidden.
 - Floating panes use per-dock minimum and preferred sizes instead of
   KDDockWidgets' tiny minimum geometry (for example monitors require at least
   600x400 and open around 40% of the main window width by default). Move/resize
