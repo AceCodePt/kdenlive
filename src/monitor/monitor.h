@@ -83,6 +83,8 @@ public:
     void setupMenu(QMenu *goMenu, QMenu *overlayMenu, QAction *playZone, QAction *playZoneFromCursor, QAction *loopZone, QAction *loopClip = nullptr);
     const QString activeClipId(bool withSequence = false);
     int position();
+    /** @brief Returns the last valid frame of the current producer. */
+    int duration() const;
     void updateTimecodeFormat();
     void updateMarkers();
     /** @brief Controller for the clip currently displayed (only valid for clip monitor). */
@@ -168,6 +170,8 @@ public:
     void setTimecodeOffset(int offset);
     /** @brief Ensure the video widget has focus to make keyboard shortcuts work */
     void fixFocus();
+    /** @brief Widget that should own transient dialogs opened for this monitor. */
+    QWidget *dialogParentWidget() const;
     /** @brief Show a rec countdown over the monitor **/
     void startCountDown();
     void stopCountDown();

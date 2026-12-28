@@ -114,6 +114,17 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   `Ctrl`+wheel on the ruler. The older `monitor_zoomin` / `monitor_zoomout` /
   `monitor_zoomreset` actions remain pixel/image zoom controls and are not bound
   to keys in the monitor contexts.
+- `go_to_timecode` is bound to `/` in the `timeline`, `clipmonitor`, and
+  `projectmonitor` contexts; `/` remains bin search in `project_bin`. It opens a
+  modal timestamp dialog for the focused timeline: Clip Monitor seeks the clip
+  timeline, while Project Monitor and Timeline seek the active sequence. Input
+  is whole seconds (`12`), minutes:seconds (`1:30`), or hours:minutes:seconds
+  (`1:02:03`); a leading `+` or `-` moves relative to the current playhead.
+  Values are converted with the project FPS (rounded) and clamped to the
+  target's frame range. `Enter` commits, `Esc` cancels, malformed input is
+  rejected without moving the playhead, and focus returns to the previously
+  focused pane after the dialog closes. Because the dialog is modal, single-key
+  shortcuts are not triggered while typing.
 
 ## Applied keyboard layout
 
@@ -145,6 +156,7 @@ monitor ruler), not the rendered video pixels.
 | `Shift+H` / `Shift+L` | Previous/next second |
 | `Alt+H` / `Alt+L` | Previous/next edit/snap point |
 | `{` / `}` | Previous/next timeline marker |
+| `/` | Go to timestamp in sequence timeline |
 | `S` | Split/cut clip at playhead |
 | `Q` / `W` | Resize clip start/end |
 | `D` | Delete timeline selection |
@@ -167,6 +179,7 @@ monitor ruler), not the rendered video pixels.
 | `Shift+H` / `Shift+L` | Previous/next second |
 | `Alt+H` / `Alt+L` | Clip start/end |
 | `{` / `}` | Clip zone start/end |
+| `/` | Go to timestamp in clip timeline |
 | `I` / `O` | Set clip zone in/out |
 | `m` | Add clip marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler/waveform in/out/reset around playhead |
@@ -179,6 +192,7 @@ monitor ruler), not the rendered video pixels.
 | `Shift+H` / `Shift+L` | Previous/next second |
 | `Alt+H` / `Alt+L` | Zone start/end |
 | `{` / `}` | Previous/next timeline marker |
+| `/` | Go to timestamp in sequence timeline |
 | `I` / `O` | Set timeline zone in/out |
 | `m` | Add timeline marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler in/out/reset around playhead |
@@ -224,6 +238,9 @@ monitor ruler), not the rendered video pixels.
 - Verify `Ctrl++` / `Ctrl+-` / `Ctrl+0` in the Clip and Project Monitors zoom
   and reset the time ruler/waveform around the playhead rather than changing
   the rendered image zoom.
+- Verify `/` seeks the focused timeline with `12`, `1:30`, `1:02:03`, and
+  relative `+`/`-` forms, keeps `/` as bin search in Project Bin, rejects
+  malformed input, and does not leak single-key shortcuts while typing.
 - Verify floating and fullscreen panes use their pane context and still receive
   global shortcuts.
 - Check TOML parsing/writing for arrays, nested contexts, and `"none"`.

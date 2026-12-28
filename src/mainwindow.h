@@ -605,6 +605,8 @@ private Q_SLOTS:
     void slotInsertZoneToTree();
     /** @brief Focus the timecode widget of current monitor. */
     void slotFocusTimecode();
+    /** @brief Seek the focused monitor/timeline to a typed timestamp. */
+    void slotGoToTimecode();
 
     /** @brief Update project because the use of proxy clips was enabled / disabled. */
     void slotUpdateProxySettings();

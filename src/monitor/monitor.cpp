@@ -932,6 +932,11 @@ int Monitor::position()
     return m_glMonitor->getControllerProxy()->getPosition();
 }
 
+int Monitor::duration() const
+{
+    return m_glMonitor ? m_glMonitor->duration() : 0;
+}
+
 GenTime Monitor::getSnapForPos(bool previous)
 {
     int frame = previous ? m_snaps->getPreviousPoint(m_glMonitor->getCurrentPos()) : m_snaps->getNextPoint(m_glMonitor->getCurrentPos());
@@ -1347,7 +1352,24 @@ void Monitor::slotSwitchFullScreen(bool minimizeOnly)
 
 void Monitor::fixFocus()
 {
-    setFocus();
+    if (m_fullscreenWindow && m_monitorMirror) {
+        m_monitorMirror->setFocus(Qt::OtherFocusReason);
+    } else if (m_glMonitor) {
+        m_glMonitor->setFocus(Qt::OtherFocusReason);
+    } else {
+        setFocus(Qt::OtherFocusReason);
+    }
+}
+
+QWidget *Monitor::dialogParentWidget() const
+{
+    if (m_fullscreenWindow) {
+        return m_fullscreenWindow;
+    }
+    if (m_glWidget && m_glWidget->isFullScreen()) {
+        return m_glWidget;
+    }
+    return const_cast<Monitor *>(this);
 }
 
 // virtual

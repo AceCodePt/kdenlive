@@ -74,6 +74,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "transitions/transitionlist/view/transitionlistwidget.hpp"
 #include "transitions/transitionsrepository.hpp"
 #include "widgets/progressbutton.h"
+#include "widgets/timecodejumpdialog.h"
 #include <config-kdenlive.h>
 
 #ifdef USE_JOGSHUTTLE
@@ -121,6 +122,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QFileDialog>
 #include <QMenu>
 #include <QMenuBar>
+#include <QPointer>
 #include <QProxyStyle>
 #include <QPushButton>
 #include <QScreen>
@@ -132,6 +134,9 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QUndoGroup>
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
+
+#include <cmath>
+#include <limits>
 
 static const char version[] = KDENLIVE_VERSION;
 static constexpr const char *kFloatingDockNamesProperty = "kdenliveFloatingDockNames";
@@ -3180,6 +3185,100 @@ void MainWindow::slotFocusTimecode()
     } else if (m_projectMonitor) {
         m_projectMonitor->focusTimecode();
     }
+}
+
+void MainWindow::slotGoToTimecode()
+{
+    const QString pane = m_contextShortcuts ? m_contextShortcuts->currentPane() : QString();
+    bool clipTarget = pane == QLatin1String("clipmonitor");
+    bool sequenceTarget = pane == QLatin1String("projectmonitor") || pane == QLatin1String("timeline");
+    if (!clipTarget && !sequenceTarget) {
+        // Menu invocation without a focused pane: use the active monitor.
+        clipTarget = m_clipMonitor && m_clipMonitor->isActive();
+        sequenceTarget = !clipTarget && m_projectMonitor;
+    }
+
+    Monitor *targetMonitor = nullptr;
+    TimelineWidget *timeline = nullptr;
+    QWidget *dialogParent = nullptr;
+    QString targetName;
+    int currentFrame = 0;
+    int maxFrame = 0;
+    bool keepTimelineFocus = false;
+
+    if (clipTarget) {
+        targetMonitor = m_clipMonitor;
+        if (!targetMonitor || !targetMonitor->currentController()) {
+            pCore->displayMessage(i18n("No clip loaded in the Clip Monitor."), InformationMessage);
+            return;
+        }
+        currentFrame = targetMonitor->position();
+        maxFrame = qMax(0, targetMonitor->duration());
+        dialogParent = targetMonitor->dialogParentWidget();
+        targetName = i18n("Clip Monitor");
+    } else if (sequenceTarget) {
+        timeline = getCurrentTimeline();
+        if (!timeline || !timeline->model() || !timeline->controller()) {
+            return;
+        }
+        targetMonitor = m_projectMonitor;
+        currentFrame = pCore->getMonitorPosition(Kdenlive::ProjectMonitor);
+        maxFrame = qMax(0, timeline->model()->duration() - 1);
+        keepTimelineFocus = pane == QLatin1String("timeline");
+        if (pane == QLatin1String("projectmonitor")) {
+            dialogParent = targetMonitor->dialogParentWidget();
+            targetName = i18n("Project Monitor");
+        } else {
+            dialogParent = timeline;
+            targetName = i18n("Timeline");
+        }
+    } else {
+        return;
+    }
+
+    QPointer<QWidget> previousFocus = QApplication::focusWidget();
+    auto restoreFocus = [&]() {
+        if (previousFocus) {
+            previousFocus->setFocus(Qt::OtherFocusReason);
+        } else if (clipTarget) {
+            m_clipMonitor->fixFocus();
+        } else if (keepTimelineFocus) {
+            getCurrentTimeline()->focusTimeline();
+        } else {
+            m_projectMonitor->fixFocus();
+        }
+    };
+
+    TimecodeJumpDialog dialog(targetName, dialogParent);
+    if (dialog.exec() != QDialog::Accepted) {
+        restoreFocus();
+        return;
+    }
+
+    const TimestampInput input = dialog.parsedInput();
+    if (!input.valid) {
+        restoreFocus();
+        return;
+    }
+
+    const long double frameValue = static_cast<long double>(input.seconds) * pCore->getCurrentFps();
+    qint64 frameOffset = 0;
+    if (frameValue >= static_cast<long double>(std::numeric_limits<int>::max())) {
+        frameOffset = std::numeric_limits<int>::max();
+    } else if (frameValue <= static_cast<long double>(std::numeric_limits<int>::min())) {
+        frameOffset = std::numeric_limits<int>::min();
+    } else {
+        frameOffset = std::llround(frameValue);
+    }
+    qint64 targetFrame = input.relative ? static_cast<qint64>(currentFrame) + (input.negative ? -frameOffset : frameOffset) : frameOffset;
+    targetFrame = qBound<qint64>(0, targetFrame, static_cast<qint64>(maxFrame));
+
+    if (clipTarget) {
+        m_clipMonitor->slotSeek(static_cast<int>(targetFrame));
+    } else {
+        timeline->controller()->setPosition(static_cast<int>(targetFrame));
+    }
+    restoreFocus();
 }
 
 void MainWindow::slotSwitchMonitorOverlay(QAction *action)
