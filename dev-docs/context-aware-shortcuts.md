@@ -1,0 +1,191 @@
+# Context-aware shortcuts
+
+This document describes the context-aware shortcut implementation in the
+`feature/context-aware-shortcuts` fork and the keyboard layout applied on top of
+it. It is intended as a review guide for the code and the configuration.
+
+## Overview
+
+Global shortcuts are still owned by KXmlGui and persisted in the user's local
+`kxmlgui5/kdenlive/kdenliveui.rc`. A context-manager layer overlays optional
+pane- and state-specific bindings from a dedicated TOML file. Global shortcuts
+are never copied into the TOML file.
+
+Resolution order, from lowest to highest precedence:
+
+1. global shortcut from KXmlGui;
+2. global-state context (`project.modified`, `project.busy`, `capture.active`);
+3. pane context (for example `timeline` or `clipmonitor`);
+4. pane-state context (for example `timeline.selection` or `clipmonitor.playing`).
+
+A context override shadows the bound key on other actions while that context is
+active. Disabled overrides (`"none"`) suppress an action in that context without
+reserving its key. Unset context actions inherit the current global shortcut.
+
+## Implementation
+
+### Context tracking and resolution
+
+- `src/shortcuts/contextshortcutmanager.{h,cpp}` tracks the active pane and
+  application state, snapshots logical global shortcuts, and temporarily applies
+  effective shortcuts to the real `QAction` objects.
+- `paneForFocus()` detects focused KDDockWidgets panes, including floating dock
+  windows. Fullscreen clip/project monitors map to `clipmonitor` / `projectmonitor`.
+  Secondary non-dock windows fall back to global shortcuts.
+- The manager suspends itself before any global shortcut editing, toolbar
+  editing, preferences, or application close so temporary effective shortcuts
+  can never be persisted as global shortcuts.
+- `refreshContext()` uses a queued zero-interval timer to coalesce normal focus
+  and state changes. `triggerKey()` forces a synchronous refresh for fullscreen
+  QML monitor key handling.
+
+### Persistence
+
+Context overrides are stored in:
+
+```
+~/.local/share/kdenlive/contextshortcuts.toml
+```
+
+Schema:
+
+```toml
+[contexts.timeline]
+cut_timeline_clip = 'S'
+
+[contexts.timeline.selection]
+extract_clip = 'Shift+D'
+
+[contexts.project_bin]
+search_bin = '/'
+```
+
+Values may be a shortcut string, an array of shortcut strings, or `"none"`.
+TOML is parsed with header-only `toml++`; there is no runtime library link.
+
+### Editor and actions
+
+- `ContextShortcutDialog` is opened from the separate
+  **Configure Context Shortcuts…** action. It edits sparse overrides, supports
+  inheritance, disabling, context reset, and single-key recording.
+- The stock `KShortcutsDialog` remains the editor for global shortcuts and
+  keyboard schemes.
+- `remove_focus` is a normal `QAction` with default `Esc`. Context resolution can
+  shadow it. It hides an active command bar, closes the focused floating dock,
+  or returns focus to the timeline.
+- `close_focused_floating_pane` closes only a focused dock hosted in a floating
+  window. `close_floating_panes` closes every dock hosted in floating windows.
+  Both are in the View menu (`kdenliveui.rc` version 255).
+- Opening a pane through its toggle action now raises, activates, and focuses a
+  floating dock. The opened floating window receives the main-window shortcut
+  actions so shortcuts continue to work while it is active.
+- `ContextShortcutDialog` uses `KKeySequenceWidget::setPatterns(Key |
+  ModifierAndKey)` for single-key recording.
+
+## Applied keyboard layout
+
+The layout below is the configuration currently applied in the user's dotfiles.
+Plain editing keys are pane-scoped; workspace controls are global.
+
+### Global workspace controls
+
+| Keys | Action |
+| --- | --- |
+| `E` | Toggle/focus Project Bin |
+| `Alt+E` | Toggle Effect Stack |
+| `Alt+M` | Toggle Markers pane |
+| `Alt+J` / `Alt+K` | Previous/next sequence |
+| `R` / `U` | Redo / undo |
+| `Esc` | Close focused floating pane / remove focus |
+| `;` | Remove focus |
+| `:` | Command bar |
+| `Ctrl+Shift+P` | Configure keyboard shortcuts |
+| `Ctrl+X` | Standard cut |
+
+### Timeline
+
+| Keys | Action |
+| --- | --- |
+| `H` / `L` | Previous/next frame |
+| `Shift+H` / `Shift+L` | Previous/next second |
+| `Alt+H` / `Alt+L` | Previous/next edit/snap point |
+| `{` / `}` | Previous/next timeline marker |
+| `S` | Split/cut clip at playhead |
+| `Q` / `W` | Resize clip start/end |
+| `D` | Delete timeline selection |
+| `Y` / `P` | Copy/paste timeline selection |
+| `Shift+D` | Extract/ripple-delete selection |
+| `m` | Add/remove timeline marker |
+| `X` | Razor tool |
+| `M` | Spacer tool |
+| `I` / `O` | Set timeline zone in/out |
+| `Shift+I` / `Shift+O` | Jump to zone start/end |
+| `Shift+X` | Extract timeline zone |
+| `Z` | Lift timeline zone |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in/out/fit timeline |
+
+### Clip Monitor
+
+| Keys | Action |
+| --- | --- |
+| `H` / `L` | Previous/next frame |
+| `Shift+H` / `Shift+L` | Previous/next second |
+| `Alt+H` / `Alt+L` | Clip start/end |
+| `{` / `}` | Clip zone start/end |
+| `I` / `O` | Set clip zone in/out |
+| `m` | Add clip marker |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Monitor zoom in/out/reset |
+
+### Project Monitor
+
+| Keys | Action |
+| --- | --- |
+| `H` / `L` | Previous/next frame |
+| `Shift+H` / `Shift+L` | Previous/next second |
+| `Alt+H` / `Alt+L` | Zone start/end |
+| `{` / `}` | Previous/next timeline marker |
+| `I` / `O` | Set timeline zone in/out |
+| `m` | Add timeline marker |
+| `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Monitor zoom in/out/reset |
+
+### Project Bin
+
+| Keys | Action |
+| --- | --- |
+| `Q` | Close focused floating Project Bin |
+| `/` | Search bin clip |
+| `a` | Add clip/folder |
+| `c` | Create folder |
+| `D` | Delete selected bin clip |
+| `r` | Reload selected clip |
+
+### Markers pane (when enabled)
+
+| Keys | Action |
+| --- | --- |
+| `{` / `}` | Previous/next marker |
+| `m` | Add/remove timeline marker |
+| `D` | Delete focused marker |
+
+### Effect Stack (when enabled)
+
+| Keys | Action |
+| --- | --- |
+| `k` | Add/remove keyframe at playhead |
+| `H` / `L` | Previous/next keyframe |
+| `D` | Delete focused effect |
+
+## Review checklist
+
+- Verify context edits never leak into global `QAction` persistence while
+  `KShortcutsDialog`, toolbar editing, preferences, or close are active.
+- Verify global defaults cleared in the local `kdenliveui.rc` do not reappear
+  when switching panes.
+- Verify the same key resolves differently by focus, e.g. `Q` trims in Timeline
+  and closes a floating Project Bin, and `Alt+H/L` jumps edit points, clip
+  bounds, or zone bounds depending on the focused monitor.
+- Verify floating and fullscreen panes use their pane context and still receive
+  global shortcuts.
+- Check TOML parsing/writing for arrays, nested contexts, and `"none"`.
+- Test with `CMAKE_PREFIX_PATH=/tmp/opencode/kdenlive-build/ecmroot/usr` and
+  build tree `/tmp/opencode/kdenlive-fork-build`.
