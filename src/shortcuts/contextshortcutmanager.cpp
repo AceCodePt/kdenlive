@@ -259,9 +259,13 @@ QString ContextShortcutManager::paneForFocus() const
     if (QGuiApplication::applicationState() != Qt::ApplicationActive) {
         return {};
     }
+    if (QApplication::activeModalWidget()) {
+        return {};
+    }
     const QWidget *active = QApplication::activeWindow();
+    const bool otherWindow = active && active != m_window->window();
     if (auto *monitorManager = pCore->monitorManager()) {
-        if (active && active != m_window->window()) {
+        if (otherWindow || !active) {
             if (Monitor *clip = monitorManager->clipMonitor(); clip && clip->monitorIsFullScreen()) {
                 return QStringLiteral("clipmonitor");
             }
@@ -269,6 +273,9 @@ QString ContextShortcutManager::paneForFocus() const
                 return QStringLiteral("projectmonitor");
             }
         }
+    }
+    if (otherWindow) {
+        return {};
     }
     if (QWidget *focus = QApplication::focusWidget()) {
         for (QWidget *widget = focus; widget; widget = widget->parentWidget()) {
@@ -280,16 +287,6 @@ QString ContextShortcutManager::paneForFocus() const
     if (auto *dock = KDDockWidgets::DockRegistry::self()->focusedDockWidget()) {
         return normalizePaneName(dock->uniqueName());
     }
-    if (auto *monitorManager = pCore->monitorManager()) {
-        if (active && active != m_window->window()) {
-            if (Monitor *clip = monitorManager->clipMonitor(); clip && clip->monitorIsFullScreen()) {
-                return QStringLiteral("clipmonitor");
-            }
-            if (Monitor *project = monitorManager->projectMonitor(); project && project->monitorIsFullScreen()) {
-                return QStringLiteral("projectmonitor");
-            }
-        }
-    }
     return {};
 }
 
@@ -297,6 +294,14 @@ ContextShortcutManager::Snapshot ContextShortcutManager::snapshot() const
 {
     Snapshot state;
     state.pane = paneForFocus();
+    state.contextActive = m_window && QGuiApplication::applicationState() == Qt::ApplicationActive && !QApplication::activeModalWidget();
+    if (state.contextActive && state.pane.isEmpty()) {
+        const QWidget *active = QApplication::activeWindow();
+        if (active && active != m_window->window()) {
+            // A non-fullscreen dialog or secondary surface is active: only global bindings apply.
+            state.contextActive = false;
+        }
+    }
     state.editMode = 0;
     state.activeTool = int(pCore->activeTool());
 
@@ -347,6 +352,9 @@ ContextShortcutManager::Snapshot ContextShortcutManager::snapshot() const
 
 bool ContextShortcutManager::matches(const ContextInfo &context, const Snapshot &state) const
 {
+    if (!state.contextActive) {
+        return false;
+    }
     if (!context.pane.isEmpty() && context.pane != QLatin1String("*") && state.pane != context.pane) {
         return false;
     }

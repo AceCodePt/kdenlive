@@ -98,6 +98,7 @@ private:
     struct Snapshot
     {
         QString pane;
+        bool contextActive{false};
         bool timelineHasSelection{false};
         bool timelineZoneDefined{false};
         int editMode{0};
