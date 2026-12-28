@@ -132,10 +132,12 @@ private:
     void recordOrResume();
     /** @brief Sets the recording state and status; on stop, clears the levels and finalizes the recording */
     void setRecordState(QMediaRecorder::RecorderState state);
+    void setRecordStatus(RECORDSTATUS status);
 
 Q_SIGNALS:
     void levelsChanged();
     void recordStateChanged(int tid, bool recording);
+    void recordStatusChanged(MediaCapture::RECORDSTATUS status);
     void monitorFailed(int tid);
     void recordDone();
     void audioLevels(QVector<qreal> levels);

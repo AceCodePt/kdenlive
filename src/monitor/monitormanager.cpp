@@ -191,6 +191,7 @@ bool MonitorManager::activateMonitor(Kdenlive::MonitorId name, bool raiseMonitor
     if (m_clipMonitor == nullptr || m_projectMonitor == nullptr) {
         return false;
     }
+    const auto previousId = m_activeMonitor ? m_activeMonitor->id() : Kdenlive::NoMonitor;
     bool stopCurrent = m_activeMonitor != nullptr;
     if (stopCurrent) {
         if (!m_switchMutex.tryLock()) {
@@ -281,6 +282,9 @@ bool MonitorManager::activateMonitor(Kdenlive::MonitorId name, bool raiseMonitor
     }
     if (m_playAction && m_activeMonitor) {
         m_playAction->setActive(m_activeMonitor->isPlaying());
+    }
+    if (m_activeMonitor && m_activeMonitor->id() != previousId) {
+        Q_EMIT activeMonitorChanged(m_activeMonitor->id());
     }
     return (m_activeMonitor != nullptr);
 }

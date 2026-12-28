@@ -1128,6 +1128,8 @@ protected:
     bool m_blockRefresh;
 
 Q_SIGNALS:
+    /** @brief Emitted when the timeline edit mode changes. */
+    void editModeChanged(TimelineMode::EditMode mode);
     /** @brief signal triggered by clearAssetView */
     void requestClearAssetView(int);
     void requestMonitorRefresh();

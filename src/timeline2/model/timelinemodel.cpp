@@ -780,7 +780,11 @@ int TimelineModel::getMirrorAudioTrackId(int trackId) const
 
 void TimelineModel::setEditMode(TimelineMode::EditMode mode)
 {
+    if (m_editMode == mode) {
+        return;
+    }
     m_editMode = mode;
+    Q_EMIT editModeChanged(mode);
 }
 
 TimelineMode::EditMode TimelineModel::editMode() const

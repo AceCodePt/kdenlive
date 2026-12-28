@@ -187,14 +187,14 @@ bool MediaCapture::changeMonitorState(int tid, bool run)
         return true;
     }
 
-    m_recordStatus = RecordBusy;
+    setRecordStatus(RecordBusy);
     if (run) {
         // Start monitoring audio
 #ifdef Q_OS_MAC
         QMicrophonePermission microphonePermission;
         switch (qApp->checkPermission(microphonePermission)) {
         case Qt::PermissionStatus::Undetermined:
-            m_recordStatus = RecordReady;
+            setRecordStatus(RecordReady);
             qDebug() << ":::: REQUESTING MIC PERMISSION";
             qApp->requestPermission(microphonePermission, [this, tid](const QPermission &permission) {
                 if (permission.status() == Qt::PermissionStatus::Granted) {
@@ -212,7 +212,7 @@ bool MediaCapture::changeMonitorState(int tid, bool run)
 #endif
         initializeAudioSetup();
         if (m_audioInfo.isNull() || m_audioSource == nullptr) {
-            m_recordStatus = RecordReady;
+            setRecordStatus(RecordReady);
             return false;
         }
         qreal linearVolume =
@@ -226,14 +226,14 @@ bool MediaCapture::changeMonitorState(int tid, bool run)
             m_audioInfo.reset();
             m_audioSource->reset();
             m_audioSource.reset(nullptr);
-            m_recordStatus = RecordReady;
+            setRecordStatus(RecordReady);
             Q_EMIT monitorFailed(tid);
             return false;
         }
         Q_EMIT displayMessage(i18n("Monitoring through %1", m_audioDeviceInfo.description()), KMessageWidget::Information);
-        m_recordStatus = RecordMonitoring;
+        setRecordStatus(RecordMonitoring);
     } else {
-        m_recordStatus = RecordReady;
+        setRecordStatus(RecordReady);
         if (m_audioInfo) {
             m_audioInfo->close();
             m_audioInfo.reset();
@@ -264,6 +264,15 @@ MediaCapture::~MediaCapture()
     }
 }
 
+void MediaCapture::setRecordStatus(RECORDSTATUS status)
+{
+    if (m_recordStatus == status) {
+        return;
+    }
+    m_recordStatus = status;
+    Q_EMIT recordStatusChanged(status);
+}
+
 void MediaCapture::setRecordState(QMediaRecorder::RecorderState state)
 {
     m_recordState = state;
@@ -277,9 +286,9 @@ void MediaCapture::setRecordState(QMediaRecorder::RecorderState state)
             Q_EMIT pCore->finalizeRecording(m_recordingSequence, getCaptureOutputLocation().toLocalFile());
         }
         m_readyForRecord = false;
-        m_recordStatus = RecordMonitoring;
+        setRecordStatus(RecordMonitoring);
     } else {
-        m_recordStatus = RecordRecording;
+        setRecordStatus(RecordRecording);
     }
     if (m_recordingTid > -1) {
         Q_EMIT recordStateChanged(m_recordingTid, m_recordState == QMediaRecorder::RecordingState);
@@ -316,7 +325,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
     if (m_recordStatus == RecordBusy) {
         return;
     }
-    m_recordStatus = RecordBusy;
+    setRecordStatus(RecordBusy);
     m_tid = tid;
     if (record) {
         m_recordingSequence = uuid;
@@ -327,7 +336,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
         // The recording is written from the monitoring source, so monitoring must be running
         if (m_audioInfo.isNull() || m_audioSource == nullptr) {
             pCore->displayMessage(i18n("Enable audio monitoring from the Mixer to record"), MessageType::ErrorMessage);
-            m_recordStatus = RecordReady;
+            setRecordStatus(RecordReady);
             return;
         }
         m_recTimer.invalidate();
@@ -337,7 +346,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
             QtAudio::convertVolume(KdenliveSettings::audiocapturevolume() / 100.0, QtAudio::LogarithmicVolumeScale, QtAudio::LinearVolumeScale);
         m_audioSource->setVolume(linearVolume);
         m_recLevels.clear();
-        m_recordStatus = RecordRecording;
+        setRecordStatus(RecordRecording);
     } else if (!record) {
         if (m_recordState != QMediaRecorder::StoppedState) {
             if (m_audioInfo && m_audioInfo->stopRecording() < 0) {
@@ -353,7 +362,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
         m_lastPos = -1;
         m_recTimer.start();
         recordOrResume();
-        m_recordStatus = RecordRecording;
+        setRecordStatus(RecordRecording);
     }
 }
 
@@ -361,7 +370,7 @@ int MediaCapture::startCapture(bool allowCountDown)
 {
     if (allowCountDown && !KdenliveSettings::disablereccountdown()) {
         pCore->getMonitor(Kdenlive::ProjectMonitor)->startCountDown();
-        m_recordStatus = RecordShowingCountDown;
+        setRecordStatus(RecordShowingCountDown);
         return -1;
     }
     if (m_audioInfo.isNull()) {

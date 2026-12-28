@@ -466,4 +466,6 @@ Q_SIGNALS:
     void effectRotationChanged(double rotation);
     void profileUpdated();
     void activeClipIdChanged();
+    /** @brief Emitted when the fullscreen state changes. */
+    void fullscreenChanged(bool fullscreen);
 };

@@ -165,6 +165,8 @@ Q_SIGNALS:
     void addEffect(const QDomElement &);
     /** @brief Monitor activated, refresh overlay options actions */
     void updateOverlayInfos(int, int);
+    /** @brief Emitted when the active monitor changes. */
+    void activeMonitorChanged(Kdenlive::MonitorId id);
     /** @brief info is available for audio spectrum widget */
     void frameDisplayed(const SharedFrame &);
     /** @brief Update monitor preview resolution */

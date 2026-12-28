@@ -1342,6 +1342,7 @@ void Monitor::slotSwitchFullScreen(bool minimizeOnly)
         }
         setFocus();
     }
+    Q_EMIT fullscreenChanged(monitorIsFullScreen());
 }
 
 void Monitor::fixFocus()
