@@ -102,7 +102,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   default so keyboard timeline zoning is not part of the default map.
 - **Timeline**: `Y` copies the timeline selection; pasting copied timeline
   clips inherits the global `Ctrl+V` shortcut. `k` / `j` move the active track
-  focus up/down through the visible timeline tracks.
+  focus up/down through the visible timeline tracks. `E` jumps to the end of
+  the clip under the playhead on the focused track, `W` jumps to the next clip
+  start, and `B` jumps to the current clip start when inside it, otherwise the
+  previous clip start.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
@@ -169,8 +172,7 @@ monitor ruler), not the rendered video pixels.
 
 | Keys | Action |
 | --- | --- |
-| `E` | Toggle/focus Project Bin |
-| `Alt+E` | Toggle Effect Stack |
+| `Alt+E` | Toggle/focus Project Bin |
 | `Alt+M` | Toggle Markers pane |
 | `Alt+J` / `Alt+K` | Previous/next sequence |
 | `R` / `U` | Redo / undo |
@@ -189,9 +191,10 @@ monitor ruler), not the rendered video pixels.
 | `Alt+H` / `Alt+L` | Previous/next edit/snap point |
 | `{` / `}` | Previous/next timeline marker |
 | `k` / `j` | Focus track above/below |
+| `E` | End of clip under playhead on focused track |
+| `W` / `B` | Next clip start / previous (or current) clip start |
 | `/` | Go to timestamp in sequence timeline |
 | `S` | Split/cut clip at playhead |
-| `Q` / `W` | Resize clip start/end |
 | `D` | Delete timeline selection |
 | `Y` | Copy timeline selection |
 | `Ctrl+V` | Paste copied timeline selection |

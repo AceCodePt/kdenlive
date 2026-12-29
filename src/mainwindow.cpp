@@ -2114,6 +2114,27 @@ void MainWindow::slotFocusTrackBelow()
     }
 }
 
+void MainWindow::slotSeekFocusedClipEnd()
+{
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->controller()->seekFocusedClipEnd();
+    }
+}
+
+void MainWindow::slotSeekNextClip()
+{
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->controller()->seekNextClip();
+    }
+}
+
+void MainWindow::slotSeekPreviousClip()
+{
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->controller()->seekPreviousClip();
+    }
+}
+
 void MainWindow::slotShowTrackRec(bool checked)
 {
     if (checked) {

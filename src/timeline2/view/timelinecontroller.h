@@ -583,6 +583,12 @@ public:
     /** @brief Seeks to selected clip start / end or, if none is selected, to the start / end of the clip under the cursor
      */
     void seekCurrentClip(bool seekToEnd = false);
+    /** @brief Seeks to the end of the clip under the playhead on the active track, or the next clip end. */
+    void seekFocusedClipEnd();
+    /** @brief Seeks to the start of the next clip on the active track after the playhead. */
+    void seekNextClip();
+    /** @brief Seeks to the start of the current clip when inside it, otherwise the previous clip start. */
+    void seekPreviousClip();
     /** @brief Seeks to a clip start (or end) based on it's clip id
      */
     void seekToClip(int cid, bool seekToEnd);

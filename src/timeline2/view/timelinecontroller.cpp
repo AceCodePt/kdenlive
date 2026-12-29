@@ -2376,6 +2376,82 @@ void TimelineController::seekCurrentClip(bool seekToEnd)
     }
 }
 
+static QList<int> sortedClipsOnTrack(const std::shared_ptr<TimelineItemModel> &model, int trackId)
+{
+    if (trackId < 0 || !model || !model->isTrack(trackId) || model->isSubtitleTrack(trackId)) {
+        return {};
+    }
+    const std::unordered_set<int> ids = model->getItemsInRange(trackId, 0, -1, false);
+    QList<int> clips(ids.begin(), ids.end());
+    std::sort(clips.begin(), clips.end(), [model](int left, int right) {
+        const int leftPos = model->getItemPosition(left);
+        const int rightPos = model->getItemPosition(right);
+        return leftPos == rightPos ? left < right : leftPos < rightPos;
+    });
+    return clips;
+}
+
+void TimelineController::seekFocusedClipEnd()
+{
+    if (m_activeTrack < 0 || !m_model->isTrack(m_activeTrack) || m_model->isSubtitleTrack(m_activeTrack)) {
+        return;
+    }
+    const int position = pCore->getMonitorPosition();
+    int cid = m_model->getClipByPosition(m_activeTrack, position, activeSubLayer());
+    if (cid == -1) {
+        const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
+        for (int clipId : clips) {
+            if (m_model->getItemPosition(clipId) > position) {
+                cid = clipId;
+                break;
+            }
+        }
+    }
+    if (cid > -1) {
+        seekToClip(cid, true);
+    }
+}
+
+void TimelineController::seekNextClip()
+{
+    if (m_activeTrack < 0 || !m_model->isTrack(m_activeTrack) || m_model->isSubtitleTrack(m_activeTrack)) {
+        return;
+    }
+    const int position = pCore->getMonitorPosition();
+    const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
+    for (int clipId : clips) {
+        const int start = m_model->getItemPosition(clipId);
+        if (start > position) {
+            setPosition(start);
+            return;
+        }
+    }
+}
+
+void TimelineController::seekPreviousClip()
+{
+    if (m_activeTrack < 0 || !m_model->isTrack(m_activeTrack) || m_model->isSubtitleTrack(m_activeTrack)) {
+        return;
+    }
+    const int position = pCore->getMonitorPosition();
+    const int current = m_model->getClipByPosition(m_activeTrack, position, activeSubLayer());
+    if (current > -1) {
+        const int start = m_model->getItemPosition(current);
+        if (start < position) {
+            setPosition(start);
+            return;
+        }
+    }
+    const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
+    for (int i = clips.size() - 1; i >= 0; --i) {
+        const int start = m_model->getItemPosition(clips.at(i));
+        if (start < position) {
+            setPosition(start);
+            return;
+        }
+    }
+}
+
 void TimelineController::seekToClip(int cid, bool seekToEnd)
 {
     int start = m_model->getItemPosition(cid);

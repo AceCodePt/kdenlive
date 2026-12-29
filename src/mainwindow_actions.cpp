@@ -1086,6 +1086,18 @@ void MainWindow::setupActions()
     connect(focusTrackBelow, &QAction::triggered, this, &MainWindow::slotFocusTrackBelow);
     timelineActions->addAction(QStringLiteral("focus_track_below"), focusTrackBelow);
 
+    QAction *seekFocusedClipEnd = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Go to Focused Clip End"), this);
+    connect(seekFocusedClipEnd, &QAction::triggered, this, &MainWindow::slotSeekFocusedClipEnd);
+    timelineActions->addAction(QStringLiteral("timeline_seek_clip_end"), seekFocusedClipEnd);
+
+    QAction *seekNextClip = new QAction(QIcon::fromTheme(QStringLiteral("media-skip-forward")), i18n("Go to Next Clip"), this);
+    connect(seekNextClip, &QAction::triggered, this, &MainWindow::slotSeekNextClip);
+    timelineActions->addAction(QStringLiteral("timeline_seek_next_clip"), seekNextClip);
+
+    QAction *seekPreviousClip = new QAction(QIcon::fromTheme(QStringLiteral("media-skip-backward")), i18n("Go to Previous Clip"), this);
+    connect(seekPreviousClip, &QAction::triggered, this, &MainWindow::slotSeekPreviousClip);
+    timelineActions->addAction(QStringLiteral("timeline_seek_previous_clip"), seekPreviousClip);
+
     QAction *showAudio = new QAction(QIcon(), i18n("Show Record Controls"), this);
     connect(showAudio, &QAction::triggered, this, &MainWindow::slotShowTrackRec);
     timelineActions->addAction(QStringLiteral("show_track_record"), showAudio);
