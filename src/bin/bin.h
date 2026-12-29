@@ -47,6 +47,7 @@ class ProjectFolder;
 class ProjectItemModel;
 class ProjectSortProxyModel;
 class QDockWidget;
+class QKeyEvent;
 class QMenu;
 class QScrollArea;
 class QTimeLine;
@@ -76,6 +77,7 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     void enterEvent(QEnterEvent *event) override;
     void leaveEvent(QEvent *event) override;
@@ -111,6 +113,7 @@ protected:
     void mousePressEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void mouseMoveEvent(QMouseEvent *event) override;
+    void keyPressEvent(QKeyEvent *event) override;
     void focusInEvent(QFocusEvent *event) override;
     void enterEvent(QEnterEvent *) override;
     void leaveEvent(QEvent *event) override;
@@ -579,6 +582,7 @@ protected:
     void setCurrent(const std::shared_ptr<AbstractProjectItem> &item);
     void selectClip(const std::shared_ptr<ProjectClip> &clip);
     void contextMenuEvent(QContextMenuEvent *event) override;
+    void focusInEvent(QFocusEvent *event) override;
     bool eventFilter(QObject *obj, QEvent *event) override;
     QSize sizeHint() const override;
 

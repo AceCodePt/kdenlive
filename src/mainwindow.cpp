@@ -2633,11 +2633,11 @@ void MainWindow::raiseBin(bool unconditionally)
                 }
             }
         }
-        bin->focusBinView();
         dock->open();
         ensureFloatingPaneUsableSize(dock->asDockWidgetController());
         rememberFloatingPaneGeometry(dock->asDockWidgetController());
         dock->setAsCurrentTab();
+        bin->focusBinView();
     }
 }
 
@@ -3766,6 +3766,9 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
             }
             dock->setFocus(Qt::OtherFocusReason);
         }
+        if (auto *bin = qobject_cast<Bin *>(dock->widget())) {
+            bin->focusBinView();
+        }
     });
     guiActions->addAction(objectName, dockAction);
     const QString actionText = KLocalizedString::removeAcceleratorMarker(dockAction->text());
@@ -3777,6 +3780,9 @@ KDDockWidgets::QtWidgets::DockWidget *MainWindow::addDock(const QString &title, 
         rememberFloatingPaneGeometry(dock->asDockWidgetController());
         dock->setAsCurrentTab();
         dock->setFocus(Qt::OtherFocusReason);
+        if (auto *bin = qobject_cast<Bin *>(dock->widget())) {
+            bin->focusBinView();
+        }
     });
     guiActions->addAction("raise_" + dock->objectName(), action);
     kdenliveCategoryMap.insert(QStringLiteral("interface"), guiActions);

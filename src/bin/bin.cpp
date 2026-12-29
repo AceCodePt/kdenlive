@@ -80,6 +80,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QDrag>
 #include <QFile>
 #include <QHelpEvent>
+#include <QKeyEvent>
 #include <QMenu>
 #include <QMimeData>
 #include <QPersistentModelIndex>
@@ -128,6 +129,55 @@ static QRect ratingPaintRect(const QStyleOptionViewItem &option)
 static bool g_headerBusy = false;        // true while our own code resizes sections
 static bool g_binHandleResizing = false; // true while multi-column sequential resize is in progress
 static bool g_binUserResizing = false;
+
+/** @brief Ensure an arrow key selects an item when the view has no usable current/selection. */
+static bool ensureKeyboardSelection(QAbstractItemView *view, int key)
+{
+    if (!view || !view->model() || !view->selectionModel()) {
+        return false;
+    }
+    const QModelIndex root = view->rootIndex();
+    const QModelIndexList selected = view->selectionModel()->selectedIndexes();
+    const QModelIndex current = view->currentIndex();
+    if (!selected.isEmpty() && current.isValid()) {
+        return false;
+    }
+    QModelIndex target;
+    if (current.isValid() && current.parent() == root) {
+        target = view->model()->index(current.row(), 0, current.parent());
+    } else if (!selected.isEmpty()) {
+        const QModelIndex firstSelected = selected.first();
+        target = view->model()->index(firstSelected.row(), 0, firstSelected.parent());
+    } else {
+        const int rows = view->model()->rowCount(root);
+        if (rows <= 0) {
+            return false;
+        }
+        const bool backwards = key == Qt::Key_Up || key == Qt::Key_End || key == Qt::Key_PageUp;
+        target = view->model()->index(backwards ? rows - 1 : 0, 0, root);
+    }
+    if (!target.isValid()) {
+        return false;
+    }
+    view->selectionModel()->setCurrentIndex(target, QItemSelectionModel::ClearAndSelect | QItemSelectionModel::Rows);
+    view->scrollTo(target, QAbstractItemView::EnsureVisible);
+    return true;
+}
+
+static bool isBinNavigationKey(int key)
+{
+    switch (key) {
+    case Qt::Key_Up:
+    case Qt::Key_Down:
+    case Qt::Key_Home:
+    case Qt::Key_End:
+    case Qt::Key_PageUp:
+    case Qt::Key_PageDown:
+        return true;
+    default:
+        return false;
+    }
+}
 
 // Smallest usable Name width: a timecode, the icon and the tree decorations
 static int nameMinimumWidth(const QTreeView *view, int iconWidth)
@@ -1153,6 +1203,15 @@ MyListView::MyListView(QWidget *parent)
     viewport()->setAcceptDrops(true);
 }
 
+void MyListView::keyPressEvent(QKeyEvent *event)
+{
+    if (isBinNavigationKey(event->key()) && ensureKeyboardSelection(this, event->key())) {
+        event->accept();
+        return;
+    }
+    QListView::keyPressEvent(event);
+}
+
 void MyListView::focusInEvent(QFocusEvent *event)
 {
     QListView::focusInEvent(event);
@@ -1436,6 +1495,15 @@ void MyTreeView::mouseReleaseEvent(QMouseEvent *event)
     }
     m_startPos = QPoint();
     QTreeView::mouseReleaseEvent(event);
+}
+
+void MyTreeView::keyPressEvent(QKeyEvent *event)
+{
+    if (isBinNavigationKey(event->key()) && ensureKeyboardSelection(this, event->key())) {
+        event->accept();
+        return;
+    }
+    QTreeView::keyPressEvent(event);
 }
 
 void MyTreeView::focusInEvent(QFocusEvent *event)
@@ -5782,6 +5850,14 @@ void Bin::slotStartFilterJob(/*const ItemInfo &info, */ const QString &id, QMap<
         producerParams.insert(QStringLiteral("out"), QString::number(-1));
     }
     */
+}
+
+void Bin::focusInEvent(QFocusEvent *event)
+{
+    QWidget::focusInEvent(event);
+    if (m_itemView) {
+        m_itemView->setFocus(event->reason());
+    }
 }
 
 void Bin::focusBinView()
