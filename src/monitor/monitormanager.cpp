@@ -709,19 +709,19 @@ void MonitorManager::setupActions()
 
     QAction *zoneStart = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-backward")), i18n("Go to Zone Start"), this);
     connect(zoneStart, &QAction::triggered, this, &MonitorManager::slotZoneStart);
-    pCore->window()->addAction(QStringLiteral("seek_zone_start"), zoneStart, Qt::SHIFT | Qt::Key_I, QStringLiteral("navandplayback"));
+    pCore->window()->addAction(QStringLiteral("seek_zone_start"), zoneStart, QKeySequence(), QStringLiteral("navandplayback"));
 
     QAction *zoneEnd = new QAction(QIcon::fromTheme(QStringLiteral("media-seek-forward")), i18n("Go to Zone End"), this);
     connect(zoneEnd, &QAction::triggered, this, &MonitorManager::slotZoneEnd);
-    pCore->window()->addAction(QStringLiteral("seek_zone_end"), zoneEnd, Qt::SHIFT | Qt::Key_O, QStringLiteral("navandplayback"));
+    pCore->window()->addAction(QStringLiteral("seek_zone_end"), zoneEnd, QKeySequence(), QStringLiteral("navandplayback"));
 
     QAction *markIn = new QAction(QIcon::fromTheme(QStringLiteral("zone-in")), i18n("Set Zone In"), this);
     connect(markIn, &QAction::triggered, this, &MonitorManager::slotSetInPoint);
-    pCore->window()->addAction(QStringLiteral("mark_in"), markIn, Qt::Key_I);
+    pCore->window()->addAction(QStringLiteral("mark_in"), markIn, QKeySequence());
 
     QAction *markOut = new QAction(QIcon::fromTheme(QStringLiteral("zone-out")), i18n("Set Zone Out"), this);
     connect(markOut, &QAction::triggered, this, &MonitorManager::slotSetOutPoint);
-    pCore->window()->addAction(QStringLiteral("mark_out"), markOut, Qt::Key_O);
+    pCore->window()->addAction(QStringLiteral("mark_out"), markOut, QKeySequence());
 }
 
 void MonitorManager::refreshIcons()

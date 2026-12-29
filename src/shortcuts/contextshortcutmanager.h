@@ -73,6 +73,8 @@ public:
 
     bool hasBinding(const QString &contextId, const QString &actionId) const;
     Binding binding(const QString &contextId, const QString &actionId) const;
+    Binding defaultBinding(const QString &contextId, const QString &actionId) const;
+    bool hasOverride(const QString &contextId, const QString &actionId) const;
     /** @brief Return the action id in the same context that already uses one of @p sequences, if any. */
     QString conflictForBinding(const QString &contextId, const QString &actionId, const QList<QKeySequence> &sequences) const;
     bool setBinding(const QString &contextId, const QString &actionId, const Binding &binding);
@@ -118,6 +120,8 @@ private:
     };
 
     void buildContexts();
+    void buildDefaultBindings();
+    QHash<QString, Binding> effectiveBindings(const QString &contextId) const;
     void connectSignals();
     void captureLogicalShortcuts();
     void ensureLogicalSnapshot();
@@ -135,6 +139,7 @@ private:
     QList<ContextInfo> m_contexts;
     QHash<QString, Binding> m_globalOverrides;
     QHash<QString, QHash<QString, Binding>> m_bindings;
+    QHash<QString, QHash<QString, Binding>> m_defaultBindings;
     QHash<QString, QList<QKeySequence>> m_logical;
     QStringList m_active;
     QString m_currentPane;

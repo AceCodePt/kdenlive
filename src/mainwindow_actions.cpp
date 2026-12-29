@@ -817,18 +817,18 @@ void MainWindow::setupActions()
               Qt::SHIFT | Qt::Key_G);
 
     QAction *overwriteZone = addAction(QStringLiteral("overwrite_to_in_point"), i18n("Overwrite Clip Zone in Timeline"), this, SLOT(slotInsertClipOverwrite()),
-                                       QIcon::fromTheme(QStringLiteral("timeline-overwrite")), Qt::Key_B);
+                                       QIcon::fromTheme(QStringLiteral("timeline-overwrite")));
     overwriteZone->setWhatsThis(xi18nc("@info:whatsthis", "When clicked the zone of the clip currently selected in the project bin is inserted at the playhead "
                                                           "position in the active timeline. Clips at the insert position are cut and overwritten."));
     QAction *insertZone = addAction(QStringLiteral("insert_to_in_point"), i18n("Insert Clip Zone in Timeline"), this, SLOT(slotInsertClipInsert()),
-                                    QIcon::fromTheme(QStringLiteral("timeline-insert")), Qt::Key_V);
+                                    QIcon::fromTheme(QStringLiteral("timeline-insert")));
     insertZone->setWhatsThis(xi18nc("@info:whatsthis", "When clicked the zone of the clip currently selected in the project bin is inserted at the playhead "
                                                        "position in the active timeline. Clips at the insert position are cut and shifted to the right."));
     QAction *extractZone = addAction(QStringLiteral("remove_extract"), i18n("Extract Timeline Zone"), this, SLOT(slotExtractZone()),
-                                     QIcon::fromTheme(QStringLiteral("timeline-extract")), Qt::SHIFT | Qt::Key_X);
+                                     QIcon::fromTheme(QStringLiteral("timeline-extract")));
     extractZone->setWhatsThis(xi18nc("@info:whatsthis", "Click to delete the timeline zone from the timeline. All clips to the right are shifted left."));
-    QAction *liftZone = addAction(QStringLiteral("remove_lift"), i18n("Lift Timeline Zone"), this, SLOT(slotLiftZone()),
-                                  QIcon::fromTheme(QStringLiteral("timeline-lift")), Qt::Key_Z);
+    QAction *liftZone =
+        addAction(QStringLiteral("remove_lift"), i18n("Lift Timeline Zone"), this, SLOT(slotLiftZone()), QIcon::fromTheme(QStringLiteral("timeline-lift")));
     liftZone->setWhatsThis(xi18nc("@info:whatsthis", "Click to delete the timeline zone from the timeline. All clips to the right stay in position."));
     QAction *addPreviewZone =
         addAction(QStringLiteral("set_render_timeline_zone"), i18n("Add Preview Zone"), QIcon::fromTheme(QStringLiteral("preview-add-zone")));

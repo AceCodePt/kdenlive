@@ -157,10 +157,12 @@ QString ContextShortcutDialog::stateText(const QString &contextId, const QString
     if (!binding.isSet()) {
         return i18n("Inherits global");
     }
+    const bool overridden = m_manager->hasOverride(contextId, actionId);
     if (binding.disabled) {
-        return i18n("Disabled");
+        return overridden ? i18n("Disabled") : i18n("Disabled by default");
     }
-    return QKeySequence::listToString(binding.sequences);
+    const QString keys = QKeySequence::listToString(binding.sequences);
+    return overridden ? keys : i18n("Default: %1", keys);
 }
 
 void ContextShortcutDialog::updateRow(QTreeWidgetItem *item)
@@ -219,10 +221,16 @@ void ContextShortcutDialog::updateDetails()
     }
     const QString contextId = currentContext();
     const ContextShortcutManager::Binding binding = m_manager->binding(contextId, actionId);
+    const ContextShortcutManager::Binding defaultBinding = m_manager->defaultBinding(contextId, actionId);
+    const bool overridden = m_manager->hasOverride(contextId, actionId);
     if (!binding.isSet()) {
         m_status->setText(i18n("Inherits the global shortcut. Record a shortcut or choose “Disable in Context” to override."));
+    } else if (!overridden && defaultBinding.isSet()) {
+        m_status->setText(i18n("Uses the built-in context default. Record a shortcut or choose “Disable in Context” to override it."));
     } else if (binding.disabled) {
         m_status->setText(i18n("Disabled in this context. Global shortcut is suppressed here."));
+    } else if (defaultBinding.isSet()) {
+        m_status->setText(i18n("Overrides the built-in context default."));
     } else {
         m_status->setText(i18n("Overrides the global shortcut in this context."));
     }
@@ -232,7 +240,8 @@ void ContextShortcutDialog::updateDetails()
     } else {
         m_keyWidget->setKeySequence(m_manager->logicalShortcut(actionId));
     }
-    m_inheritButton->setEnabled(binding.isSet());
+    m_inheritButton->setText(defaultBinding.isSet() ? i18n("Reset to Default") : i18n("Inherit Global"));
+    m_inheritButton->setEnabled(overridden);
 }
 
 void ContextShortcutDialog::onKeySequenceChanged(const QKeySequence &sequence)

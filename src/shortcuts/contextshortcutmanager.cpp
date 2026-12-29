@@ -91,6 +91,7 @@ void ContextShortcutManager::scheduleRefresh()
 void ContextShortcutManager::initialize()
 {
     buildContexts();
+    buildDefaultBindings();
     loadConfig();
     applyGlobalShortcuts();
     captureLogicalShortcuts();
@@ -252,6 +253,50 @@ void ContextShortcutManager::buildContexts()
     addState(QStringLiteral("capture.active"), i18n("Capture / recording active"), QStringLiteral("*"), kGlobalStateSpecificity);
     addState(QStringLiteral("project.modified"), i18n("Project modified"), QStringLiteral("*"), kGlobalStateSpecificity);
     addState(QStringLiteral("project.busy"), i18n("Project loading / closing"), QStringLiteral("*"), kGlobalStateSpecificity);
+}
+
+void ContextShortcutManager::buildDefaultBindings()
+{
+    m_defaultBindings.clear();
+    const auto addDefault = [this](const QString &contextId, const QString &actionId, const QString &shortcut) {
+        const Binding binding = parseBinding(shortcut);
+        if (binding.isSet()) {
+            m_defaultBindings[contextId].insert(actionId, binding);
+        }
+    };
+
+    // Clip Monitor: Vim-style source clip in/out selection.
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("mark_in"), QStringLiteral("V"));
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("mark_out"), QStringLiteral("Y"));
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("remove_extract"), QStringLiteral("none"));
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("remove_lift"), QStringLiteral("none"));
+
+    // Timeline and Project Monitor: P inserts the Clip Monitor zone at the playhead,
+    // Shift+P overwrites with it. Timeline copy stays Vim-style; paste inherits Ctrl+V.
+    for (const QString &contextId : {QStringLiteral("timeline"), QStringLiteral("projectmonitor")}) {
+        addDefault(contextId, QStringLiteral("insert_to_in_point"), QStringLiteral("P"));
+        addDefault(contextId, QStringLiteral("overwrite_to_in_point"), QStringLiteral("Shift+P"));
+        // Timeline zoning is intentionally not part of the default keymap.
+        addDefault(contextId, QStringLiteral("mark_in"), QStringLiteral("none"));
+        addDefault(contextId, QStringLiteral("mark_out"), QStringLiteral("none"));
+        addDefault(contextId, QStringLiteral("seek_zone_start"), QStringLiteral("none"));
+        addDefault(contextId, QStringLiteral("seek_zone_end"), QStringLiteral("none"));
+        addDefault(contextId, QStringLiteral("remove_extract"), QStringLiteral("none"));
+        addDefault(contextId, QStringLiteral("remove_lift"), QStringLiteral("none"));
+    }
+    addDefault(QStringLiteral("timeline"), QStringLiteral("edit_copy"), QStringLiteral("Y"));
+}
+
+QHash<QString, ContextShortcutManager::Binding> ContextShortcutManager::effectiveBindings(const QString &contextId) const
+{
+    QHash<QString, Binding> result = m_defaultBindings.value(contextId);
+    const auto overrides = m_bindings.constFind(contextId);
+    if (overrides != m_bindings.constEnd()) {
+        for (auto it = overrides->constBegin(); it != overrides->constEnd(); ++it) {
+            result.insert(it.key(), it.value());
+        }
+    }
+    return result;
 }
 
 QString ContextShortcutManager::normalizePaneName(const QString &name)
@@ -478,12 +523,12 @@ void ContextShortcutManager::applyEffectiveShortcuts(const QStringList &active)
     QList<QString> overrideActions;
     int contextOrder = 0;
     for (const QString &contextId : ordered) {
-        const auto contextBindings = m_bindings.constFind(contextId);
-        if (contextBindings == m_bindings.constEnd()) {
+        const QHash<QString, Binding> contextBindings = effectiveBindings(contextId);
+        if (contextBindings.isEmpty()) {
             ++contextOrder;
             continue;
         }
-        for (auto it = contextBindings->constBegin(); it != contextBindings->constEnd(); ++it) {
+        for (auto it = contextBindings.constBegin(); it != contextBindings.constEnd(); ++it) {
             const QString &actionId = it.key();
             if (!collection->action(actionId)) {
                 continue;
@@ -812,31 +857,41 @@ void ContextShortcutManager::saveConfig()
 
 bool ContextShortcutManager::hasBinding(const QString &contextId, const QString &actionId) const
 {
-    const auto ctx = m_bindings.constFind(contextId);
-    if (ctx == m_bindings.constEnd()) {
-        return false;
-    }
-    const auto binding = ctx->constFind(actionId);
-    return binding != ctx->constEnd() && binding->isSet();
+    return binding(contextId, actionId).isSet();
 }
 
 ContextShortcutManager::Binding ContextShortcutManager::binding(const QString &contextId, const QString &actionId) const
 {
     const auto ctx = m_bindings.constFind(contextId);
-    if (ctx == m_bindings.constEnd()) {
+    if (ctx != m_bindings.constEnd()) {
+        const auto it = ctx->constFind(actionId);
+        if (it != ctx->constEnd()) {
+            return it.value();
+        }
+    }
+    return defaultBinding(contextId, actionId);
+}
+
+ContextShortcutManager::Binding ContextShortcutManager::defaultBinding(const QString &contextId, const QString &actionId) const
+{
+    const auto ctx = m_defaultBindings.constFind(contextId);
+    if (ctx == m_defaultBindings.constEnd()) {
         return {};
     }
     const auto it = ctx->constFind(actionId);
     return it == ctx->constEnd() ? Binding{} : it.value();
 }
 
-QString ContextShortcutManager::conflictForBinding(const QString &contextId, const QString &actionId, const QList<QKeySequence> &sequences) const
+bool ContextShortcutManager::hasOverride(const QString &contextId, const QString &actionId) const
 {
     const auto ctx = m_bindings.constFind(contextId);
-    if (ctx == m_bindings.constEnd()) {
-        return {};
-    }
-    for (auto it = ctx->constBegin(); it != ctx->constEnd(); ++it) {
+    return ctx != m_bindings.constEnd() && ctx->contains(actionId);
+}
+
+QString ContextShortcutManager::conflictForBinding(const QString &contextId, const QString &actionId, const QList<QKeySequence> &sequences) const
+{
+    const QHash<QString, Binding> contextBindings = effectiveBindings(contextId);
+    for (auto it = contextBindings.constBegin(); it != contextBindings.constEnd(); ++it) {
         if (it.key() == actionId || it.value().disabled) {
             continue;
         }

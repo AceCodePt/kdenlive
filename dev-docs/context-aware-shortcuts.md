@@ -18,8 +18,16 @@ Resolution order, from lowest to highest precedence:
 
 1. global shortcut from KXmlGui;
 2. global-state context (`project.modified`, `project.busy`, `capture.active`);
-3. pane context (for example `timeline` or `clipmonitor`);
-4. pane-state context (for example `timeline.selection` or `clipmonitor.playing`).
+3. compiled built-in context defaults and TOML context overrides for a pane
+   context (for example `timeline` or `clipmonitor`);
+4. pane-state context (for example `timeline.selection` or
+   `clipmonitor.playing`).
+
+The fork also ships a small set of built-in context defaults. They are applied
+in `ContextShortcutManager` before the TOML file is loaded, so resetting or
+deleting `~/.config/kdenlive/shortcuts.toml` restores them. TOML context entries
+override those defaults; `ContextShortcutDialog` labels built-in values as
+defaults and offers **Reset to Default**.
 
 A context override shadows the bound key on other actions while that context is
 active. Disabled overrides (`"none"`) suppress an action in that context without
@@ -69,13 +77,31 @@ search_bin = '/'
 
 Values may be a shortcut string, an array of shortcut strings, or `"none"`.
 `[global]` contains only shortcuts that differ from compiled defaults. On startup
-those entries are applied on top of the KXmlGui state, then `[contexts.*]`
-overlays are resolved. Saving after a `KShortcutsDialog` edit or context edit
-refreshes the sparse global section and the context section together. This keeps
-the file usable as a recovery source after a configuration reset while stock
-keyboard schemes and KXmlGui persistence continue to work normally.
+those entries are applied on top of the KXmlGui state, then built-in context
+defaults and `[contexts.*]` overlays are resolved. Saving after a
+`KShortcutsDialog` edit or context edit refreshes the sparse global section and
+the user context overrides together. This keeps the file usable as a recovery
+source after a configuration reset while stock keyboard schemes and KXmlGui
+persistence continue to work normally.
 
 TOML is parsed with header-only `toml++`; there is no runtime library link.
+
+### Built-in context defaults
+
+- **Clip Monitor**: `V` sets the source clip in point and `Y` sets its out
+  point. Timeline-zone extraction/lift actions are disabled by default in this
+  context.
+- **Timeline and Project Monitor**: `P` inserts the Clip Monitor zone at the
+  timeline playhead and `Shift+P` overwrites with it. Timeline-zone in/out,
+  zone-seeking, extract, and lift actions are disabled by default so keyboard
+  timeline zoning is not part of the default map.
+- **Timeline**: `Y` copies the timeline selection; pasting copied timeline
+  clips inherits the global `Ctrl+V` shortcut.
+- The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
+  defaults are removed from the corresponding action registration. TOML or
+  `ContextShortcutDialog` edits layer over these defaults.
+- New projects default to `Use Timeline Zone for Insert` off, so insertion uses
+  the timeline playhead and the Clip Monitor zone.
 
 ### Editor and actions
 
@@ -160,15 +186,14 @@ monitor ruler), not the rendered video pixels.
 | `S` | Split/cut clip at playhead |
 | `Q` / `W` | Resize clip start/end |
 | `D` | Delete timeline selection |
-| `Y` / `P` | Copy/paste timeline selection |
+| `Y` | Copy timeline selection |
+| `Ctrl+V` | Paste copied timeline selection |
+| `P` | Insert Clip Monitor zone at timeline playhead |
+| `Shift+P` | Overwrite with Clip Monitor zone at timeline playhead |
 | `Shift+D` | Extract/ripple-delete selection |
 | `m` | Add/remove timeline marker |
 | `X` | Razor tool |
 | `M` | Spacer tool |
-| `I` / `O` | Set timeline zone in/out |
-| `Shift+I` / `Shift+O` | Jump to zone start/end |
-| `Shift+X` | Extract timeline zone |
-| `Z` | Lift timeline zone |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom in/out/fit timeline |
 
 ### Clip Monitor
@@ -180,7 +205,8 @@ monitor ruler), not the rendered video pixels.
 | `Alt+H` / `Alt+L` | Clip start/end |
 | `{` / `}` | Clip zone start/end |
 | `/` | Go to timestamp in clip timeline |
-| `I` / `O` | Set clip zone in/out |
+| `V` | Set clip zone in point |
+| `Y` | Set clip zone out point |
 | `m` | Add clip marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler/waveform in/out/reset around playhead |
 
@@ -190,10 +216,10 @@ monitor ruler), not the rendered video pixels.
 | --- | --- |
 | `H` / `L` | Previous/next frame |
 | `Shift+H` / `Shift+L` | Previous/next second |
-| `Alt+H` / `Alt+L` | Zone start/end |
 | `{` / `}` | Previous/next timeline marker |
 | `/` | Go to timestamp in sequence timeline |
-| `I` / `O` | Set timeline zone in/out |
+| `P` | Insert Clip Monitor zone at timeline playhead |
+| `Shift+P` | Overwrite with Clip Monitor zone at timeline playhead |
 | `m` | Add timeline marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler in/out/reset around playhead |
 
@@ -241,6 +267,12 @@ monitor ruler), not the rendered video pixels.
 - Verify `/` seeks the focused timeline with `12`, `1:30`, `1:02:03`, and
   relative `+`/`-` forms, keeps `/` as bin search in Project Bin, rejects
   malformed input, and does not leak single-key shortcuts while typing.
+- Verify Clip Monitor `V`/`Y` set the source zone, `P`/`Shift+P` in Timeline or
+  Project Monitor insert/overwrite that zone at the playhead, timeline `Y`
+  copies and `Ctrl+V` pastes clips, and Timeline/Project Monitor `I`/`O` do not
+  create a timeline zone.
+- Verify resetting `shortcuts.toml` restored the built-in `V`/`Y`/`P` defaults
+  and `ContextShortcutDialog` labels them as defaults.
 - Verify floating and fullscreen panes use their pane context and still receive
   global shortcuts.
 - Check TOML parsing/writing for arrays, nested contexts, and `"none"`.
