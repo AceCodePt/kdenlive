@@ -109,8 +109,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   it, otherwise the previous clip start.
 - **Harpoon marks**: five per-sequence playhead slots are bound to
   `Alt+Y`/`U`/`I`/`O`/`P` for jumping and `Alt+Shift+Y`/`U`/`I`/`O`/`P` for
-  setting the current timeline playhead. Slots are saved with the project's
-  sequence properties, so they survive reopening the project.
+  setting a regular timeline marker at the current playhead. The markers are
+  labeled `Harpoon 1` … `Harpoon 5` (a note can be kept after the label);
+  moving, recoloring, or deleting them in the Markers pane updates the
+  shortcut target, and keeping the `Harpoon N` prefix lets the shortcut find it.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.

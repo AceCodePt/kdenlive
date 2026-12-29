@@ -4796,7 +4796,6 @@ TimelineWidget *MainWindow::openTimeline(const QUuid &uuid, int ix, const QStrin
     }
     getTimeline(uuid)->controller()->setZone(project->zone(uuid), false);
     getTimeline(uuid)->controller()->setScrollPos(project->getSequenceProperty(uuid, QStringLiteral("scrollPos")).toInt());
-    getTimeline(uuid)->controller()->restoreHarpoonMarks(project->getSequenceProperty(uuid, QStringLiteral("harpoonMarks")));
     return timeline;
 }
 

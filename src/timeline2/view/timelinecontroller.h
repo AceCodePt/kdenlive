@@ -13,7 +13,6 @@
 #include <QApplication>
 #include <QDir>
 #include <QSize>
-#include <array>
 
 class QAction;
 class ClipModel;
@@ -254,14 +253,10 @@ public:
     /** @brief Insert selected clip at metadata Timecode */
     void insertAtTimecode(const QString &binId);
     Q_INVOKABLE void setPosition(int position);
-    /** @brief Store the current timeline playhead in one of the fixed harpoon slots. */
+    /** @brief Create or replace a timeline marker for one of the fixed harpoon slots. */
     Q_INVOKABLE bool setHarpoonMark(int slot);
-    /** @brief Seek the timeline playhead to a stored harpoon slot. */
+    /** @brief Seek the timeline playhead to the timeline marker for a harpoon slot. */
     Q_INVOKABLE bool jumpToHarpoonMark(int slot);
-    /** @brief Restore harpoon slots from a serialized sequence property. */
-    void restoreHarpoonMarks(const QString &serialized);
-    /** @brief Serialize harpoon slots for saving with sequence properties. */
-    QString serializedHarpoonMarks() const;
     Q_INVOKABLE bool ripple();
     Q_INVOKABLE bool scrub();
     Q_INVOKABLE QString timecode(int frames) const;
@@ -903,7 +898,6 @@ private:
     int m_recordTrack{-1};
     QPoint m_zone;
     int m_activeTrack;
-    std::array<int, 5> m_harpoonMarks{-1, -1, -1, -1, -1};
     QSize m_multitrackMonitorSize;
     double m_scale;
     bool m_previewDisabled{false};
