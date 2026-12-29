@@ -1118,27 +1118,16 @@ void MainWindow::setupActions()
     timelineActions->addAction(QStringLiteral("unselect_all_tracks"), unselectAll);
 
     KActionCategory *markerSlotActions = new KActionCategory(i18n("Marker Slots"), actionCollection());
-    const QList<Qt::Key> markerSlotLetters = {Qt::Key_Y, Qt::Key_U, Qt::Key_I, Qt::Key_O, Qt::Key_P};
-    const QList<Qt::Key> markerSlotDigits = {Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5, Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_9, Qt::Key_0};
-    for (int i = 0; i < markerSlotDigits.size(); ++i) {
-        QList<QKeySequence> jumpShortcuts{QKeySequence(Qt::ALT | markerSlotDigits.at(i))};
-        QList<QKeySequence> setShortcuts{QKeySequence(Qt::ALT | Qt::SHIFT | markerSlotDigits.at(i))};
-        if (i < markerSlotLetters.size()) {
-            jumpShortcuts << QKeySequence(Qt::ALT | markerSlotLetters.at(i));
-            setShortcuts << QKeySequence(Qt::ALT | Qt::SHIFT | markerSlotLetters.at(i));
-        }
-
+    for (int i = 0; i < 10; ++i) {
         QAction *goToSlot = new QAction(QIcon::fromTheme(QStringLiteral("go-jump")), i18n("Go to Marker Slot %1", i + 1), this);
         goToSlot->setData(i);
         connect(goToSlot, &QAction::triggered, this, &MainWindow::slotGoToMarkerSlot);
         markerSlotActions->addAction(QStringLiteral("marker_slot_go_%1").arg(i + 1), goToSlot);
-        actionCollection()->setDefaultShortcuts(goToSlot, jumpShortcuts);
 
         QAction *setSlot = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Set Marker Slot %1", i + 1), this);
         setSlot->setData(i);
         connect(setSlot, &QAction::triggered, this, &MainWindow::slotSetMarkerSlot);
         markerSlotActions->addAction(QStringLiteral("marker_slot_set_%1").arg(i + 1), setSlot);
-        actionCollection()->setDefaultShortcuts(setSlot, setShortcuts);
     }
 
     kdenliveCategoryMap.insert(QStringLiteral("timeline"), timelineActions);

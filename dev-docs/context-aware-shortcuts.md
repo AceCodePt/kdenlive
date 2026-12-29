@@ -107,7 +107,8 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   already at a clip end), `W` jumps to the next clip start or the sequence end
   when no next clip remains, and `B` jumps to the current clip start when inside
   it, otherwise the previous clip start.
-- **Marker slots**: ten per-sequence playhead slots are bound to
+- **Marker slots** (assigned through the applied global shortcut map, not
+  compiled defaults): ten per-sequence playhead slots are bound to
   `Alt+1` … `Alt+9`/`Alt+0` for jumping and `Alt+Shift+1` … `Alt+Shift+9`/`Alt+Shift+0`
   for setting a regular timeline marker at the current playhead. Slots 1–5
   also accept `Alt+Y`/`U`/`I`/`O`/`P` and `Alt+Shift+Y`/`U`/`I`/`O`/`P`.
