@@ -2397,18 +2397,28 @@ void TimelineController::seekFocusedClipEnd()
         return;
     }
     const int position = pCore->getMonitorPosition();
-    int cid = m_model->getClipByPosition(m_activeTrack, position, activeSubLayer());
-    if (cid == -1) {
-        const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
+    const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
+    const int cid = m_model->getClipByPosition(m_activeTrack, position, activeSubLayer());
+    if (cid > -1) {
+        const int end = m_model->getItemPosition(cid) + m_model->getItemPlaytime(cid) - 1;
+        if (position < end) {
+            setPosition(end);
+            return;
+        }
         for (int clipId : clips) {
-            if (m_model->getItemPosition(clipId) > position) {
-                cid = clipId;
-                break;
+            const int start = m_model->getItemPosition(clipId);
+            if (start > position) {
+                seekToClip(clipId, true);
+                return;
             }
         }
+        return;
     }
-    if (cid > -1) {
-        seekToClip(cid, true);
+    for (int clipId : clips) {
+        if (m_model->getItemPosition(clipId) > position) {
+            seekToClip(clipId, true);
+            return;
+        }
     }
 }
 
@@ -2419,12 +2429,30 @@ void TimelineController::seekNextClip()
     }
     const int position = pCore->getMonitorPosition();
     const QList<int> clips = sortedClipsOnTrack(m_model, m_activeTrack);
-    for (int clipId : clips) {
-        const int start = m_model->getItemPosition(clipId);
-        if (start > position) {
-            setPosition(start);
-            return;
+    int nextStart = -1;
+    const int cid = m_model->getClipByPosition(m_activeTrack, position, activeSubLayer());
+    if (cid > -1) {
+        const int currentEnd = m_model->getItemPosition(cid) + m_model->getItemPlaytime(cid);
+        for (int clipId : clips) {
+            const int start = m_model->getItemPosition(clipId);
+            if (start >= currentEnd) {
+                nextStart = start;
+                break;
+            }
         }
+    } else {
+        for (int clipId : clips) {
+            const int start = m_model->getItemPosition(clipId);
+            if (start > position) {
+                nextStart = start;
+                break;
+            }
+        }
+    }
+    if (nextStart > -1) {
+        setPosition(nextStart);
+    } else {
+        setPosition(qMax(0, m_model->duration() - 1));
     }
 }
 

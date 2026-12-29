@@ -103,9 +103,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 - **Timeline**: `Y` copies the timeline selection; pasting copied timeline
   clips inherits the global `Ctrl+V` shortcut. `k` / `j` move the active track
   focus up/down through the visible timeline tracks. `E` jumps to the end of
-  the clip under the playhead on the focused track, `W` jumps to the next clip
-  start, and `B` jumps to the current clip start when inside it, otherwise the
-  previous clip start.
+  the clip under the playhead on the focused track (or the next clip's end when
+  already at a clip end), `W` jumps to the next clip start or the sequence end
+  when no next clip remains, and `B` jumps to the current clip start when inside
+  it, otherwise the previous clip start.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
