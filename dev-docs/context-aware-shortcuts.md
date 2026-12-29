@@ -95,9 +95,11 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 - **Project Bin**: `P` / `Shift+P` insert/overwrite the active Clip Monitor zone
   into the focused sequence without leaving the bin.
 - **Timeline and Project Monitor**: `P` inserts the Clip Monitor zone at the
-  timeline playhead and `Shift+P` overwrites with it. Timeline-zone in/out,
-  zone-seeking, extract, and lift actions are disabled by default so keyboard
-  timeline zoning is not part of the default map.
+  timeline playhead and `Shift+P` overwrites with it. When no target track is
+  armed, the focused/active track is used as a fallback (with its mirrored
+  audio/video track for A/V clips); existing target tracks keep priority.
+  Timeline-zone in/out, zone-seeking, extract, and lift actions are disabled by
+  default so keyboard timeline zoning is not part of the default map.
 - **Timeline**: `Y` copies the timeline selection; pasting copied timeline
   clips inherits the global `Ctrl+V` shortcut. `k` / `j` move the active track
   focus up/down through the visible timeline tracks.

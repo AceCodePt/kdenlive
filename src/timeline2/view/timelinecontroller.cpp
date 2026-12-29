@@ -3805,11 +3805,59 @@ int TimelineController::insertZone(const QString &binId, QPoint zone, bool overw
     if (aTrack > -1) {
         target_tracks << aTrack;
     }
+    bool useTargets = true;
+    if (target_tracks.isEmpty() && m_activeTrack > -1 && m_model->isTrack(m_activeTrack) && !m_model->isSubtitleTrack(m_activeTrack) &&
+        !m_model->getTrackById_const(m_activeTrack)->isLocked()) {
+        const bool activeIsAudio = m_model->isAudioTrack(m_activeTrack);
+        const bool activeMatchesClip = activeIsAudio ? clip->hasAudio() : clip->hasVideo();
+        if (activeMatchesClip) {
+            int fallbackVideo = -1;
+            if (clip->hasVideo()) {
+                fallbackVideo = activeIsAudio ? m_model->getMirrorVideoTrackId(m_activeTrack) : m_activeTrack;
+                if (fallbackVideo > -1 && m_model->getTrackById_const(fallbackVideo)->isLocked()) {
+                    fallbackVideo = -1;
+                }
+            }
+            QList<int> fallbackAudioTracks;
+            if (clip->hasAudio()) {
+                int firstAudio = activeIsAudio ? m_activeTrack : m_model->getMirrorAudioTrackId(m_activeTrack);
+                if (firstAudio > -1 && m_model->getTrackById_const(firstAudio)->isLocked()) {
+                    firstAudio = -1;
+                }
+                if (firstAudio > -1) {
+                    fallbackAudioTracks << firstAudio;
+                    QList<int> audioStreams = m_model->m_binAudioTargets.keys();
+                    if (audioStreams.size() > 1) {
+                        QList<int> lower = m_model->getLowerTracksId(firstAudio, TrackType::AudioTrack);
+                        while (audioStreams.size() > 1 && !lower.isEmpty()) {
+                            int tid = lower.takeFirst();
+                            if (!m_model->getTrackById_const(tid)->isLocked()) {
+                                fallbackAudioTracks << tid;
+                                audioStreams.takeFirst();
+                            }
+                        }
+                    }
+                }
+            }
+            const bool streamsCovered = (!clip->hasVideo() || fallbackVideo > -1) && (!clip->hasAudio() || !fallbackAudioTracks.isEmpty());
+            if (streamsCovered) {
+                QList<int> fallbackTracks;
+                if (fallbackVideo > -1) {
+                    fallbackTracks << fallbackVideo;
+                }
+                fallbackTracks << fallbackAudioTracks;
+                if (!fallbackTracks.isEmpty()) {
+                    target_tracks = fallbackTracks;
+                    useTargets = false;
+                }
+            }
+        }
+    }
     if (target_tracks.isEmpty()) {
         pCore->displayMessage(i18n("Please select a target track by clicking on a track's target zone"), ErrorMessage);
         return -1;
     }
-    bool res = TimelineFunctions::insertZone(m_model, target_tracks, binId, insertPoint, sourceZone, overwrite, true, undo, redo);
+    bool res = TimelineFunctions::insertZone(m_model, target_tracks, binId, insertPoint, sourceZone, overwrite, useTargets, undo, redo);
     if (res) {
         int newPos = insertPoint + (sourceZone.y() - sourceZone.x());
         int currentPos = pCore->getMonitorPosition();
