@@ -293,6 +293,8 @@ void ContextShortcutManager::buildDefaultBindings()
         addDefault(contextId, QStringLiteral("remove_lift"), QStringLiteral("none"));
     }
     addDefault(QStringLiteral("timeline"), QStringLiteral("edit_copy"), QStringLiteral("Y"));
+    addDefault(QStringLiteral("timeline"), QStringLiteral("focus_track_above"), QStringLiteral("k"));
+    addDefault(QStringLiteral("timeline"), QStringLiteral("focus_track_below"), QStringLiteral("j"));
 }
 
 QHash<QString, ContextShortcutManager::Binding> ContextShortcutManager::effectiveBindings(const QString &contextId) const

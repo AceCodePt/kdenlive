@@ -40,6 +40,8 @@ public:
     int zoomForScale(double value) const;
     /** @brief Give keyboard focus to timeline qml */
     void focusTimeline();
+    /** @brief Move active track focus up/down in the visible track list. */
+    void moveActiveTrack(int offset);
     /** @brief Build instance-owned context menus once, before setModel, borrowing application actions. */
     void populateActions(KActionCollection *actions);
     void updateAddClipMenuStatus();

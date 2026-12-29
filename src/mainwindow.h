@@ -566,6 +566,8 @@ private Q_SLOTS:
     void slotDeleteTrack();
     void slotMoveTrackUp();
     void slotMoveTrackDown();
+    void slotFocusTrackAbove();
+    void slotFocusTrackBelow();
     void slotShowTrackRec(bool checked);
     /** @brief Select all clips in timeline. */
     void slotSelectAllTracks();

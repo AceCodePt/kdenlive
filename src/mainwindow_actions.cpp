@@ -1078,6 +1078,14 @@ void MainWindow::setupActions()
     connect(moveTrackDown, &QAction::triggered, this, &MainWindow::slotMoveTrackDown);
     timelineActions->addAction(QStringLiteral("move_track_down"), moveTrackDown);
 
+    QAction *focusTrackAbove = new QAction(QIcon::fromTheme(QStringLiteral("go-up")), i18n("Focus Track Above"), this);
+    connect(focusTrackAbove, &QAction::triggered, this, &MainWindow::slotFocusTrackAbove);
+    timelineActions->addAction(QStringLiteral("focus_track_above"), focusTrackAbove);
+
+    QAction *focusTrackBelow = new QAction(QIcon::fromTheme(QStringLiteral("go-down")), i18n("Focus Track Below"), this);
+    connect(focusTrackBelow, &QAction::triggered, this, &MainWindow::slotFocusTrackBelow);
+    timelineActions->addAction(QStringLiteral("focus_track_below"), focusTrackBelow);
+
     QAction *showAudio = new QAction(QIcon(), i18n("Show Record Controls"), this);
     connect(showAudio, &QAction::triggered, this, &MainWindow::slotShowTrackRec);
     timelineActions->addAction(QStringLiteral("show_track_record"), showAudio);

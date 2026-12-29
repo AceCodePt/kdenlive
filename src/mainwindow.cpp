@@ -2100,6 +2100,20 @@ void MainWindow::slotMoveTrackDown()
     getCurrentTimeline()->controller()->moveTrackDown();
 }
 
+void MainWindow::slotFocusTrackAbove()
+{
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->moveActiveTrack(-1);
+    }
+}
+
+void MainWindow::slotFocusTrackBelow()
+{
+    if (TimelineWidget *timeline = getCurrentTimeline()) {
+        timeline->moveActiveTrack(1);
+    }
+}
+
 void MainWindow::slotShowTrackRec(bool checked)
 {
     if (checked) {

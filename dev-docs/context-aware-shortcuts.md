@@ -99,7 +99,8 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   zone-seeking, extract, and lift actions are disabled by default so keyboard
   timeline zoning is not part of the default map.
 - **Timeline**: `Y` copies the timeline selection; pasting copied timeline
-  clips inherits the global `Ctrl+V` shortcut.
+  clips inherits the global `Ctrl+V` shortcut. `k` / `j` move the active track
+  focus up/down through the visible timeline tracks.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
@@ -185,6 +186,7 @@ monitor ruler), not the rendered video pixels.
 | `Shift+H` / `Shift+L` | Previous/next second |
 | `Alt+H` / `Alt+L` | Previous/next edit/snap point |
 | `{` / `}` | Previous/next timeline marker |
+| `k` / `j` | Focus track above/below |
 | `/` | Go to timestamp in sequence timeline |
 | `S` | Split/cut clip at playhead |
 | `Q` / `W` | Resize clip start/end |

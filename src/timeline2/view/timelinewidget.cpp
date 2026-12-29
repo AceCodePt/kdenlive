@@ -713,6 +713,13 @@ void TimelineWidget::focusTimeline()
     }
 }
 
+void TimelineWidget::moveActiveTrack(int offset)
+{
+    if (rootObject()) {
+        QMetaObject::invokeMethod(rootObject(), "moveSelectedTrack", Q_ARG(QVariant, offset));
+    }
+}
+
 void TimelineWidget::endDrag()
 {
     if (rootObject()) {
