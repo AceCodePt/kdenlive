@@ -89,8 +89,11 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
 ### Built-in context defaults
 
 - **Clip Monitor**: `V` sets the source clip in point and `Y` sets its out
-  point. Timeline-zone extraction/lift actions are disabled by default in this
-  context.
+  point; `P` / `Shift+P` insert/overwrite that zone into the active sequence at
+  the timeline playhead. Timeline-zone extraction/lift actions are disabled by
+  default in this context.
+- **Project Bin**: `P` / `Shift+P` insert/overwrite the active Clip Monitor zone
+  into the focused sequence without leaving the bin.
 - **Timeline and Project Monitor**: `P` inserts the Clip Monitor zone at the
   timeline playhead and `Shift+P` overwrites with it. Timeline-zone in/out,
   zone-seeking, extract, and lift actions are disabled by default so keyboard
@@ -207,6 +210,8 @@ monitor ruler), not the rendered video pixels.
 | `/` | Go to timestamp in clip timeline |
 | `V` | Set clip zone in point |
 | `Y` | Set clip zone out point |
+| `P` | Insert clip zone at sequence playhead |
+| `Shift+P` | Overwrite with clip zone at sequence playhead |
 | `m` | Add clip marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler/waveform in/out/reset around playhead |
 
@@ -229,6 +234,8 @@ monitor ruler), not the rendered video pixels.
 | --- | --- |
 | `Q` | Close focused floating Project Bin |
 | `/` | Search bin clip |
+| `P` | Insert clip zone at focused sequence playhead |
+| `Shift+P` | Overwrite with clip zone at focused sequence playhead |
 | `a` | Add clip/folder |
 | `c` | Create folder |
 | `D` | Delete selected bin clip |

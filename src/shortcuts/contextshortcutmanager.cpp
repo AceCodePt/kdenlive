@@ -265,11 +265,19 @@ void ContextShortcutManager::buildDefaultBindings()
         }
     };
 
-    // Clip Monitor: Vim-style source clip in/out selection.
+    // Clip Monitor: Vim-style source clip in/out selection and immediate insert/overwrite
+    // into the active sequence at the timeline playhead.
     addDefault(QStringLiteral("clipmonitor"), QStringLiteral("mark_in"), QStringLiteral("V"));
     addDefault(QStringLiteral("clipmonitor"), QStringLiteral("mark_out"), QStringLiteral("Y"));
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("insert_to_in_point"), QStringLiteral("P"));
+    addDefault(QStringLiteral("clipmonitor"), QStringLiteral("overwrite_to_in_point"), QStringLiteral("Shift+P"));
     addDefault(QStringLiteral("clipmonitor"), QStringLiteral("remove_extract"), QStringLiteral("none"));
     addDefault(QStringLiteral("clipmonitor"), QStringLiteral("remove_lift"), QStringLiteral("none"));
+
+    // Project Bin: while a clip is selected, P/Shift+P insert its current Clip Monitor zone
+    // into the active sequence without leaving the bin.
+    addDefault(QStringLiteral("project_bin"), QStringLiteral("insert_to_in_point"), QStringLiteral("P"));
+    addDefault(QStringLiteral("project_bin"), QStringLiteral("overwrite_to_in_point"), QStringLiteral("Shift+P"));
 
     // Timeline and Project Monitor: P inserts the Clip Monitor zone at the playhead,
     // Shift+P overwrites with it. Timeline copy stays Vim-style; paste inherits Ctrl+V.
