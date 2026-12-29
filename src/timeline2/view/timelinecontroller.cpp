@@ -218,49 +218,27 @@ void TimelineController::setTargetTracks(bool hasVideo, const QMap<int, QString>
         return;
     }
     m_targetTrackInfo.needsToBeApplied = false;
-    int videoTrack = -1;
     m_model->m_binAudioTargets = audioTargets;
-    QMap<int, int> audioTracks;
     m_hasVideoTarget = hasVideo;
     m_hasAudioTarget = audioTargets.size();
-    if (m_hasVideoTarget) {
-        videoTrack = m_model->getLowestVideoTrackIndex();
+
+    // Target tracks are opt-in: selecting a clip only makes the available target areas
+    // visible. Keep any explicit target that is still valid, but never auto-select a
+    // default video/audio track.
+    if (!m_hasVideoTarget || !m_model->isTrack(m_model->m_videoTarget) || m_model->isAudioTrack(m_model->m_videoTarget)) {
+        setVideoTarget(-1);
     }
-    if (m_hasAudioTarget > 0) {
-        if (m_lastAudioTarget.count() == audioTargets.count()) {
-            // Use existing track targets
-            QList<int> audioStreams = audioTargets.keys();
-            QMapIterator<int, int> st(m_lastAudioTarget);
-            while (st.hasNext()) {
-                st.next();
-                audioTracks.insert(st.key(), audioStreams.takeLast());
-            }
-        } else {
-            // Use audio tracks from the first
-            QVector<int> tracks;
-            auto it = m_model->m_allTracks.cbegin();
-            while (it != m_model->m_allTracks.cend()) {
-                if ((*it)->isAudioTrack()) {
-                    tracks << (*it)->getId();
-                }
-                ++it;
-            }
-            if (KdenliveSettings::multistream_checktrack() && audioTargets.count() > tracks.count()) {
-                pCore->bin()->checkProjectAudioTracks(QString(), audioTargets.count());
-            }
-            QMapIterator<int, QString> st(audioTargets);
-            while (st.hasNext()) {
-                st.next();
-                if (tracks.isEmpty()) {
-                    break;
-                }
-                audioTracks.insert(tracks.takeLast(), st.key());
-            }
+    QMap<int, int> audioTracks;
+    for (auto it = m_model->m_audioTarget.cbegin(); it != m_model->m_audioTarget.cend(); ++it) {
+        if (m_model->isTrack(it.key()) && m_model->isAudioTrack(it.key()) && audioTargets.contains(it.value())) {
+            audioTracks.insert(it.key(), it.value());
         }
+    }
+    if (!m_hasAudioTarget) {
+        audioTracks.clear();
     }
     Q_EMIT hasAudioTargetChanged();
     Q_EMIT hasVideoTargetChanged();
-    setVideoTarget(m_hasVideoTarget && (m_lastVideoTarget > -1) ? m_lastVideoTarget : videoTrack);
     setAudioTarget(audioTracks);
 }
 

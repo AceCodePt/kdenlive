@@ -111,7 +111,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
 - New projects default to `Use Timeline Zone for Insert` off, so insertion uses
-  the timeline playhead and the Clip Monitor zone.
+  the timeline playhead and the Clip Monitor zone. Timeline target tracks are
+  opt-in: opening a project or selecting a bin clip does not auto-select a
+  default video/audio target. Click a track's target area to choose one;
+  `P` / `Shift+P` fall back to the focused track when no explicit target is set.
 
 ### Editor and actions
 
