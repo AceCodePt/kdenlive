@@ -43,6 +43,7 @@
 #include "timeline2/view/timelinewidget.h"
 #include "transitions/transitionsrepository.hpp"
 #include "utils/thumbnailcache.hpp"
+#include "utils/timecode.h"
 
 #include <KColorScheme>
 #include <KGuiItem>
@@ -2015,6 +2016,58 @@ void TimelineController::setPosition(int position)
     Q_EMIT seeked(position);
 }
 
+bool TimelineController::setHarpoonMark(int slot)
+{
+    if (!m_model || slot < 0 || slot >= static_cast<int>(m_harpoonMarks.size())) {
+        return false;
+    }
+    const int duration = qMax(1, m_model->duration());
+    const int frame = qBound(0, pCore->getMonitorPosition(), duration - 1);
+    m_harpoonMarks[slot] = frame;
+    const QString pos = Timecode::getStringTimecode(frame, pCore->getCurrentFps());
+    pCore->displayMessage(i18n("Harpoon mark %1 set at %2", slot + 1, pos), InformationMessage, 2000);
+    return true;
+}
+
+bool TimelineController::jumpToHarpoonMark(int slot)
+{
+    if (!m_model || slot < 0 || slot >= static_cast<int>(m_harpoonMarks.size())) {
+        return false;
+    }
+    if (m_harpoonMarks[slot] < 0) {
+        pCore->displayMessage(i18n("Harpoon mark %1 is not set", slot + 1), InformationMessage, 2000);
+        return false;
+    }
+    const int duration = qMax(1, m_model->duration());
+    const int frame = qBound(0, m_harpoonMarks[slot], duration - 1);
+    m_harpoonMarks[slot] = frame;
+    setPosition(frame);
+    return true;
+}
+
+void TimelineController::restoreHarpoonMarks(const QString &serialized)
+{
+    m_harpoonMarks.fill(-1);
+    const QStringList values = serialized.split(QLatin1Char(','), Qt::SkipEmptyParts);
+    for (int i = 0; i < values.size() && i < static_cast<int>(m_harpoonMarks.size()); ++i) {
+        bool ok = false;
+        const int frame = values.at(i).toInt(&ok);
+        if (ok && frame >= 0) {
+            m_harpoonMarks[i] = frame;
+        }
+    }
+}
+
+QString TimelineController::serializedHarpoonMarks() const
+{
+    QStringList values;
+    values.reserve(static_cast<int>(m_harpoonMarks.size()));
+    for (const int frame : m_harpoonMarks) {
+        values << QString::number(frame);
+    }
+    return values.join(QLatin1Char(','));
+}
+
 void TimelineController::setAudioTarget(const QMap<int, int> &tracks)
 {
     // Clear targets before re-adding to trigger qml refresh
@@ -3233,6 +3286,7 @@ void TimelineController::getSequenceProperties(QMap<QString, QString> &seqProps)
     seqProps.insert(QStringLiteral("position"), QString::number(m_model->tractor()->position()));
     seqProps.insert(QStringLiteral("activeTrack"), QString::number(activeTrack));
     seqProps.insert(QStringLiteral("scrollPos"), QString::number(scrollPos));
+    seqProps.insert(QStringLiteral("harpoonMarks"), serializedHarpoonMarks());
     seqProps.insert(QStringLiteral("zonein"), QString::number(m_zone.x()));
     seqProps.insert(QStringLiteral("zoneout"), QString::number(m_zone.y()));
     seqProps.insert(QStringLiteral("disablepreview"), QString::number(m_previewDisabled));

@@ -107,6 +107,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   already at a clip end), `W` jumps to the next clip start or the sequence end
   when no next clip remains, and `B` jumps to the current clip start when inside
   it, otherwise the previous clip start.
+- **Harpoon marks**: five per-sequence playhead slots are bound to
+  `Alt+Y`/`U`/`I`/`O`/`P` for jumping and `Alt+Shift+Y`/`U`/`I`/`O`/`P` for
+  setting the current timeline playhead. Slots are saved with the project's
+  sequence properties, so they survive reopening the project.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
@@ -179,6 +183,8 @@ monitor ruler), not the rendered video pixels.
 | `Alt+E` | Toggle/focus Project Bin |
 | `Alt+M` | Toggle Markers pane |
 | `Alt+J` / `Alt+K` | Previous/next sequence |
+| `Alt+Y` / `U` / `I` / `O` / `P` | Jump to harpoon mark 1–5 |
+| `Alt+Shift+Y` / `U` / `I` / `O` / `P` | Set harpoon mark 1–5 at timeline playhead |
 | `R` / `U` | Redo / undo |
 | `Esc` | Close focused floating pane / remove focus |
 | `;` | Remove focus |
