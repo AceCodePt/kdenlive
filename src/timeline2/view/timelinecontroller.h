@@ -253,10 +253,10 @@ public:
     /** @brief Insert selected clip at metadata Timecode */
     void insertAtTimecode(const QString &binId);
     Q_INVOKABLE void setPosition(int position);
-    /** @brief Create or replace a timeline marker for one of the fixed harpoon slots. */
-    Q_INVOKABLE bool setHarpoonMark(int slot);
-    /** @brief Seek the timeline playhead to the timeline marker for a harpoon slot. */
-    Q_INVOKABLE bool jumpToHarpoonMark(int slot);
+    /** @brief Create or replace a timeline marker for one of the fixed marker slots. */
+    Q_INVOKABLE bool setMarkerSlot(int slot);
+    /** @brief Seek the timeline playhead to the timeline marker for a marker slot. */
+    Q_INVOKABLE bool goToMarkerSlot(int slot);
     Q_INVOKABLE bool ripple();
     Q_INVOKABLE bool scrub();
     Q_INVOKABLE QString timecode(int frames) const;

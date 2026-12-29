@@ -2114,25 +2114,25 @@ void MainWindow::slotFocusTrackBelow()
     }
 }
 
-void MainWindow::slotSetHarpoonMark()
+void MainWindow::slotSetMarkerSlot()
 {
     auto *action = qobject_cast<QAction *>(sender());
     if (!action) {
         return;
     }
     if (TimelineWidget *timeline = getCurrentTimeline()) {
-        timeline->controller()->setHarpoonMark(action->data().toInt());
+        timeline->controller()->setMarkerSlot(action->data().toInt());
     }
 }
 
-void MainWindow::slotJumpToHarpoonMark()
+void MainWindow::slotGoToMarkerSlot()
 {
     auto *action = qobject_cast<QAction *>(sender());
     if (!action) {
         return;
     }
     if (TimelineWidget *timeline = getCurrentTimeline()) {
-        timeline->controller()->jumpToHarpoonMark(action->data().toInt());
+        timeline->controller()->goToMarkerSlot(action->data().toInt());
     }
 }
 

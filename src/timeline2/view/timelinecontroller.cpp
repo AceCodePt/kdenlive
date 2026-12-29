@@ -2017,15 +2017,17 @@ void TimelineController::setPosition(int position)
 }
 
 namespace {
-QString harpoonMarkerPrefix(int slot)
+constexpr int kMarkerSlotCount = 10;
+
+QString markerSlotPrefix(int slot)
 {
-    return QStringLiteral("Harpoon %1").arg(slot + 1);
+    return QStringLiteral("Marker %1").arg(slot + 1);
 }
 
-bool isHarpoonMarkerComment(const QString &comment)
+bool isMarkerSlotComment(const QString &comment)
 {
-    for (int slot = 0; slot < 5; ++slot) {
-        const QString prefix = harpoonMarkerPrefix(slot);
+    for (int slot = 0; slot < kMarkerSlotCount; ++slot) {
+        const QString prefix = markerSlotPrefix(slot);
         if (!comment.startsWith(prefix)) {
             continue;
         }
@@ -2040,9 +2042,9 @@ bool isHarpoonMarkerComment(const QString &comment)
     return false;
 }
 
-bool harpoonMarkerMatchesSlot(const QString &comment, int slot)
+bool markerSlotMatches(const QString &comment, int slot)
 {
-    const QString prefix = harpoonMarkerPrefix(slot);
+    const QString prefix = markerSlotPrefix(slot);
     if (!comment.startsWith(prefix)) {
         return false;
     }
@@ -2054,9 +2056,9 @@ bool harpoonMarkerMatchesSlot(const QString &comment, int slot)
 }
 } // namespace
 
-bool TimelineController::setHarpoonMark(int slot)
+bool TimelineController::setMarkerSlot(int slot)
 {
-    if (!m_model || slot < 0 || slot >= 5) {
+    if (!m_model || slot < 0 || slot >= kMarkerSlotCount) {
         return false;
     }
     auto guideModel = m_model->getGuideModel();
@@ -2067,17 +2069,17 @@ bool TimelineController::setHarpoonMark(int slot)
     const int duration = qMax(1, m_model->duration());
     const int frame = qBound(0, pCore->getMonitorPosition(), duration - 1);
     const GenTime pos(frame, fps);
-    const QString label = harpoonMarkerPrefix(slot);
+    const QString label = markerSlotPrefix(slot);
 
     bool markerAtPos = false;
     const CommentedTime existing = guideModel->getMarker(pos, &markerAtPos);
-    if (markerAtPos && isHarpoonMarkerComment(existing.comment()) && !harpoonMarkerMatchesSlot(existing.comment(), slot)) {
-        pCore->displayMessage(i18n("A different harpoon mark already exists at this position"), InformationMessage, 2000);
+    if (markerAtPos && isMarkerSlotComment(existing.comment()) && !markerSlotMatches(existing.comment(), slot)) {
+        pCore->displayMessage(i18n("A different marker slot already exists at this position"), InformationMessage, 2000);
         return false;
     }
-    if (markerAtPos && harpoonMarkerMatchesSlot(existing.comment(), slot)) {
+    if (markerAtPos && markerSlotMatches(existing.comment(), slot)) {
         const QString time = Timecode::getStringTimecode(frame, fps);
-        pCore->displayMessage(i18n("Harpoon mark %1 set at %2", slot + 1, time), InformationMessage, 2000);
+        pCore->displayMessage(i18n("Marker slot %1 set at %2", slot + 1, time), InformationMessage, 2000);
         return true;
     }
 
@@ -2087,7 +2089,7 @@ bool TimelineController::setHarpoonMark(int slot)
     CommentedTime slotMarker;
     bool hasSlotMarker = false;
     for (const CommentedTime &marker : markers) {
-        if (!harpoonMarkerMatchesSlot(marker.comment(), slot) || marker.time() == pos) {
+        if (!markerSlotMatches(marker.comment(), slot) || marker.time() == pos) {
             continue;
         }
         if (!hasSlotMarker) {
@@ -2111,13 +2113,13 @@ bool TimelineController::setHarpoonMark(int slot)
         guideModel->addMarker(pos, label, KdenliveSettings::default_marker_type());
     }
     const QString time = Timecode::getStringTimecode(frame, fps);
-    pCore->displayMessage(i18n("Harpoon mark %1 set at %2", slot + 1, time), InformationMessage, 2000);
+    pCore->displayMessage(i18n("Marker slot %1 set at %2", slot + 1, time), InformationMessage, 2000);
     return true;
 }
 
-bool TimelineController::jumpToHarpoonMark(int slot)
+bool TimelineController::goToMarkerSlot(int slot)
 {
-    if (!m_model || slot < 0 || slot >= 5) {
+    if (!m_model || slot < 0 || slot >= kMarkerSlotCount) {
         return false;
     }
     auto guideModel = m_model->getGuideModel();
@@ -2126,7 +2128,7 @@ bool TimelineController::jumpToHarpoonMark(int slot)
     }
     const QList<CommentedTime> markers = guideModel->getAllMarkers();
     for (const CommentedTime &marker : markers) {
-        if (!harpoonMarkerMatchesSlot(marker.comment(), slot)) {
+        if (!markerSlotMatches(marker.comment(), slot)) {
             continue;
         }
         const double fps = pCore->getCurrentFps();
@@ -2135,7 +2137,7 @@ bool TimelineController::jumpToHarpoonMark(int slot)
         setPosition(frame);
         return true;
     }
-    pCore->displayMessage(i18n("Harpoon mark %1 is not set", slot + 1), InformationMessage, 2000);
+    pCore->displayMessage(i18n("Marker slot %1 is not set", slot + 1), InformationMessage, 2000);
     return false;
 }
 

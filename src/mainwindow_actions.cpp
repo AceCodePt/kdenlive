@@ -1117,21 +1117,28 @@ void MainWindow::setupActions()
     unselectAll->setShortcutContext(Qt::WidgetWithChildrenShortcut);
     timelineActions->addAction(QStringLiteral("unselect_all_tracks"), unselectAll);
 
-    KActionCategory *harpoonActions = new KActionCategory(i18n("Harpoon Marks"), actionCollection());
-    const QList<Qt::Key> harpoonKeys = {Qt::Key_Y, Qt::Key_U, Qt::Key_I, Qt::Key_O, Qt::Key_P};
-    for (int i = 0; i < harpoonKeys.size(); ++i) {
-        const Qt::Key key = harpoonKeys.at(i);
-        QAction *jumpMark = new QAction(QIcon::fromTheme(QStringLiteral("go-jump")), i18n("Jump to Harpoon Mark %1", i + 1), this);
-        jumpMark->setData(i);
-        connect(jumpMark, &QAction::triggered, this, &MainWindow::slotJumpToHarpoonMark);
-        harpoonActions->addAction(QStringLiteral("harpoon_jump_%1").arg(i + 1), jumpMark);
-        actionCollection()->setDefaultShortcut(jumpMark, QKeySequence(Qt::ALT | key));
+    KActionCategory *markerSlotActions = new KActionCategory(i18n("Marker Slots"), actionCollection());
+    const QList<Qt::Key> markerSlotLetters = {Qt::Key_Y, Qt::Key_U, Qt::Key_I, Qt::Key_O, Qt::Key_P};
+    const QList<Qt::Key> markerSlotDigits = {Qt::Key_1, Qt::Key_2, Qt::Key_3, Qt::Key_4, Qt::Key_5, Qt::Key_6, Qt::Key_7, Qt::Key_8, Qt::Key_9, Qt::Key_0};
+    for (int i = 0; i < markerSlotDigits.size(); ++i) {
+        QList<QKeySequence> jumpShortcuts{QKeySequence(Qt::ALT | markerSlotDigits.at(i))};
+        QList<QKeySequence> setShortcuts{QKeySequence(Qt::ALT | Qt::SHIFT | markerSlotDigits.at(i))};
+        if (i < markerSlotLetters.size()) {
+            jumpShortcuts << QKeySequence(Qt::ALT | markerSlotLetters.at(i));
+            setShortcuts << QKeySequence(Qt::ALT | Qt::SHIFT | markerSlotLetters.at(i));
+        }
 
-        QAction *setMark = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Set Harpoon Mark %1", i + 1), this);
-        setMark->setData(i);
-        connect(setMark, &QAction::triggered, this, &MainWindow::slotSetHarpoonMark);
-        harpoonActions->addAction(QStringLiteral("harpoon_mark_%1").arg(i + 1), setMark);
-        actionCollection()->setDefaultShortcut(setMark, QKeySequence(Qt::ALT | Qt::SHIFT | key));
+        QAction *goToSlot = new QAction(QIcon::fromTheme(QStringLiteral("go-jump")), i18n("Go to Marker Slot %1", i + 1), this);
+        goToSlot->setData(i);
+        connect(goToSlot, &QAction::triggered, this, &MainWindow::slotGoToMarkerSlot);
+        markerSlotActions->addAction(QStringLiteral("marker_slot_go_%1").arg(i + 1), goToSlot);
+        actionCollection()->setDefaultShortcuts(goToSlot, jumpShortcuts);
+
+        QAction *setSlot = new QAction(QIcon::fromTheme(QStringLiteral("bookmark-new")), i18n("Set Marker Slot %1", i + 1), this);
+        setSlot->setData(i);
+        connect(setSlot, &QAction::triggered, this, &MainWindow::slotSetMarkerSlot);
+        markerSlotActions->addAction(QStringLiteral("marker_slot_set_%1").arg(i + 1), setSlot);
+        actionCollection()->setDefaultShortcuts(setSlot, setShortcuts);
     }
 
     kdenliveCategoryMap.insert(QStringLiteral("timeline"), timelineActions);

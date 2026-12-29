@@ -107,12 +107,14 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   already at a clip end), `W` jumps to the next clip start or the sequence end
   when no next clip remains, and `B` jumps to the current clip start when inside
   it, otherwise the previous clip start.
-- **Harpoon marks**: five per-sequence playhead slots are bound to
-  `Alt+Y`/`U`/`I`/`O`/`P` for jumping and `Alt+Shift+Y`/`U`/`I`/`O`/`P` for
-  setting a regular timeline marker at the current playhead. The markers are
-  labeled `Harpoon 1` … `Harpoon 5` (a note can be kept after the label);
-  moving, recoloring, or deleting them in the Markers pane updates the
-  shortcut target, and keeping the `Harpoon N` prefix lets the shortcut find it.
+- **Marker slots**: ten per-sequence playhead slots are bound to
+  `Alt+1` … `Alt+9`/`Alt+0` for jumping and `Alt+Shift+1` … `Alt+Shift+9`/`Alt+Shift+0`
+  for setting a regular timeline marker at the current playhead. Slots 1–5
+  also accept `Alt+Y`/`U`/`I`/`O`/`P` and `Alt+Shift+Y`/`U`/`I`/`O`/`P`.
+  The markers are labeled `Marker 1` … `Marker 10` (a note can be kept after
+  the label); moving, recoloring, or deleting them in the Markers pane updates
+  the shortcut target, and keeping the `Marker N` prefix lets the shortcut find
+  it.
 - The old stock `V` / `B` zone-insert defaults and global `I` / `O` mark-in/out
   defaults are removed from the corresponding action registration. TOML or
   `ContextShortcutDialog` edits layer over these defaults.
@@ -185,8 +187,10 @@ monitor ruler), not the rendered video pixels.
 | `Alt+E` | Toggle/focus Project Bin |
 | `Alt+M` | Toggle Markers pane |
 | `Alt+J` / `Alt+K` | Previous/next sequence |
-| `Alt+Y` / `U` / `I` / `O` / `P` | Jump to harpoon mark 1–5 |
-| `Alt+Shift+Y` / `U` / `I` / `O` / `P` | Set harpoon mark 1–5 at timeline playhead |
+| `Alt+1` … `Alt+9`, `Alt+0` | Jump to marker slot 1–10 |
+| `Alt+Shift+1` … `Alt+Shift+9`, `Alt+Shift+0` | Set marker slot 1–10 at timeline playhead |
+| `Alt+Y` / `U` / `I` / `O` / `P` | Jump to marker slot 1–5 (aliases) |
+| `Alt+Shift+Y` / `U` / `I` / `O` / `P` | Set marker slot 1–5 at timeline playhead (aliases) |
 | `R` / `U` | Redo / undo |
 | `Esc` | Close focused floating pane / remove focus |
 | `;` | Remove focus |

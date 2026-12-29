@@ -568,8 +568,8 @@ private Q_SLOTS:
     void slotMoveTrackDown();
     void slotFocusTrackAbove();
     void slotFocusTrackBelow();
-    void slotSetHarpoonMark();
-    void slotJumpToHarpoonMark();
+    void slotSetMarkerSlot();
+    void slotGoToMarkerSlot();
     void slotSeekFocusedClipEnd();
     void slotSeekNextClip();
     void slotSeekPreviousClip();
