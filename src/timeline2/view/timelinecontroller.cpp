@@ -457,7 +457,7 @@ bool TimelineController::selectCurrentItem(KdenliveObjectType type, bool select,
     return true;
 }
 
-bool TimelineController::toggleCurrentItemSelection(KdenliveObjectType type, bool showErrorMsg)
+bool TimelineController::toggleCurrentItemSelection(KdenliveObjectType type, bool clearOnAdd, bool showErrorMsg)
 {
     if (type != KdenliveObjectType::TimelineClip) {
         return false;
@@ -489,12 +489,38 @@ bool TimelineController::toggleCurrentItemSelection(KdenliveObjectType type, boo
         m_model->requestRemoveFromSelection(currentClip);
     } else {
         const bool grouped = m_model->m_groups->isInGroup(currentClip);
-        m_model->requestAddToSelection(currentClip, false);
+        m_model->requestAddToSelection(currentClip, clearOnAdd);
         if (grouped) {
             showAsset(currentClip);
         }
     }
     return true;
+}
+
+void TimelineController::nudgeSelection(int deltaFrames)
+{
+    if (!m_model || deltaFrames == 0) {
+        return;
+    }
+    const std::unordered_set<int> selection = m_model->getCurrentSelection();
+    if (selection.empty()) {
+        return;
+    }
+    int clipId = -1;
+    for (int id : selection) {
+        if (m_model->isClip(id)) {
+            clipId = id;
+            break;
+        }
+    }
+    if (clipId == -1) {
+        return;
+    }
+    const int newPosition = m_model->getClipPosition(clipId) + deltaFrames;
+    if (newPosition < 0) {
+        return;
+    }
+    m_model->requestClipMove(clipId, m_model->getClipTrackId(clipId), newPosition, true, true, true, true);
 }
 
 QList<int> TimelineController::selection() const

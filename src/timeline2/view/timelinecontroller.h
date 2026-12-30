@@ -140,7 +140,9 @@ public:
     */
     bool selectCurrentItem(KdenliveObjectType type, bool select, bool addToCurrent = false, bool showErrorMsg = true);
     /** @brief Toggle the selection state of the item under the cursor in the active track. */
-    bool toggleCurrentItemSelection(KdenliveObjectType type, bool showErrorMsg = true);
+    bool toggleCurrentItemSelection(KdenliveObjectType type, bool clearOnAdd = false, bool showErrorMsg = true);
+    /** @brief Move the current selection horizontally by the given number of frames. */
+    void nudgeSelection(int deltaFrames);
 
     /** @brief Select all timeline items
      */

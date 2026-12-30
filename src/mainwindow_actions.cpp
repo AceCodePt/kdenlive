@@ -855,6 +855,12 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("select_add_timeline_clip"), i18n("Add Clip to Selection"), QIcon::fromTheme(QStringLiteral("edit-select")),
               Qt::ALT | Qt::Key_Plus);
     addAction(QStringLiteral("toggle_timeline_clip_selection"), i18n("Toggle Clip Selection"), QIcon::fromTheme(QStringLiteral("edit-select")), QKeySequence());
+    addAction(QStringLiteral("toggle_single_timeline_clip_selection"), i18n("Select or Deselect Clip"), QIcon::fromTheme(QStringLiteral("edit-select")),
+              QKeySequence());
+    addAction(QStringLiteral("nudge_selection_left"), i18n("Nudge Selection Left"), QIcon(), QKeySequence());
+    addAction(QStringLiteral("nudge_selection_right"), i18n("Nudge Selection Right"), QIcon(), QKeySequence());
+    addAction(QStringLiteral("nudge_selection_left_second"), i18n("Nudge Selection Left by One Second"), QIcon(), QKeySequence());
+    addAction(QStringLiteral("nudge_selection_right_second"), i18n("Nudge Selection Right by One Second"), QIcon(), QKeySequence());
     addAction(QStringLiteral("select_timeline_transition"), i18n("Select Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),
               Qt::SHIFT | Qt::Key_Plus);
     addAction(QStringLiteral("deselect_timeline_transition"), i18n("Deselect Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),

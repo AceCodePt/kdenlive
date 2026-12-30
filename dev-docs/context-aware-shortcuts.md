@@ -210,8 +210,10 @@ monitor ruler), not the rendered video pixels.
 | `k` / `j` | Focus track above/below |
 | `E` | End of clip under playhead on focused track |
 | `W` / `B` | Next clip start / previous (or current) clip start |
-| `V` | Select clip under playhead on focused track |
+| `V` | Select clip under playhead on focused track, or deselect it if already selected |
 | `Shift+V` | Toggle that clip in the current selection |
+| `Left` / `Right` | Nudge selected clip(s) 1 frame left/right |
+| `Shift+Left` / `Shift+Right` | Nudge selected clip(s) 1 second left/right |
 | `/` | Go to timestamp in sequence timeline |
 | `S` | Split/cut clip at playhead |
 | `D` | Delete timeline selection |
