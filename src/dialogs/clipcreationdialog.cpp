@@ -23,6 +23,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "ui_colorclip_ui.h"
 #include "ui_qtextclip_ui.h"
 #include "utils/qcolorutils.h"
+#include "utils/uiutils.h"
 #include "widgets/timecodedisplay.h"
 #include "xml/xml.hpp"
 
@@ -492,13 +493,8 @@ void ClipCreationDialog::createClipsCommand(KdenliveDoc *doc, const QString &par
     fileWidget->setFilters(dialogFilter, dialogFilter.first());
     fileWidget->setMode(KFile::Files | KFile::ExistingOnly | KFile::LocalOnly | KFile::Directory);
     fileWidget->locationEdit()->setFocus();
-    KSharedConfig::Ptr conf = KSharedConfig::openConfig();
-    dlg->winId(); // Make sure window gets created before getting the handle
+    UiUtils::restoreDialogSize(dlg.data(), QStringLiteral("FileDialogSize"));
     QWindow *handle = dlg->windowHandle();
-    if ((handle != nullptr) && conf->hasGroup("FileDialogSize")) {
-        KWindowConfig::restoreWindowSize(handle, conf->group("FileDialogSize"));
-        dlg->resize(handle->size());
-    }
     int result = dlg->exec();
     if (result == QDialog::Accepted) {
         KdenliveSettings::setAutoimagesequence(b->isChecked());
@@ -542,7 +538,7 @@ void ClipCreationDialog::createClipsCommand(KdenliveDoc *doc, const QString &par
         }
     }
     qDebug() << "/////////// found list" << list;
-    KConfigGroup group = conf->group("FileDialogSize");
+    KConfigGroup group = KSharedConfig::openConfig()->group(QStringLiteral("FileDialogSize"));
     if (handle) {
         KWindowConfig::saveWindowSize(handle, group);
     }

@@ -41,6 +41,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinewidget.h"
 #include "transitions/transitionsrepository.hpp"
+#include "utils/uiutils.h"
 
 #include "KLocalizedString"
 #include <KActionMenu>
@@ -51,7 +52,6 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <KMessageWidget>
 #include <KRecentDirs>
 #include <KSelectAction>
-#include <KWindowConfig>
 
 #include "kdenlive_debug.h"
 #include <QApplication>
@@ -1621,13 +1621,7 @@ void Monitor::slotExtractCurrentFrame(QString frameName, bool addToProject, bool
     QUrl relativeUrl;
     relativeUrl.setPath(frameName);
     fileWidget->setSelectedUrl(relativeUrl);
-    KSharedConfig::Ptr conf = KSharedConfig::openConfig();
-    dlg->winId(); // Make sure window gets created before getting the handle
-    QWindow *handle = dlg->windowHandle();
-    if ((handle != nullptr) && conf->hasGroup("FileDialogSize")) {
-        KWindowConfig::restoreWindowSize(handle, conf->group("FileDialogSize"));
-        dlg->resize(handle->size());
-    }
+    UiUtils::restoreDialogSize(dlg.data(), QStringLiteral("FileDialogSize"));
     if (dlg->exec() == QDialog::Accepted) {
         QString selectedFile = fileWidget->selectedFile();
         bool useSourceResolution = b != nullptr && b->isChecked();

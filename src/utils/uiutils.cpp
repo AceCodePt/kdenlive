@@ -8,14 +8,20 @@
 
 #include <KConfig>
 #include <KConfigGroup>
+#include <KSharedConfig>
+#include <KWindowConfig>
 #include <QDir>
 #include <QFileDialog>
 #include <QFileInfo>
 #include <QFontDatabase>
+#include <QGuiApplication>
 #include <QIcon>
 #include <QMap>
 #include <QPixmap>
+#include <QScreen>
 #include <QStandardPaths>
+#include <QWidget>
+#include <QWindow>
 
 QString lastAllowedProxyParam;
 QString lastAllowedProxyExtension;
@@ -287,4 +293,25 @@ QString UiUtils::getSaveFileName(QWidget *parent, const QString &caption, const 
         selectedFile.append(extension);
     }
     return selectedFile;
+}
+
+void UiUtils::restoreDialogSize(QWidget *dialog, const QString &groupName, const QSize &defaultSize)
+{
+    if (!dialog) {
+        return;
+    }
+    dialog->winId(); // Make sure window gets created before getting the handle
+    QWindow *handle = dialog->windowHandle();
+    const QScreen *screen = (handle && handle->screen()) ? handle->screen() : QGuiApplication::primaryScreen();
+    if (screen) {
+        const QSize available = screen->availableSize();
+        const QSize minimumSize = QSize(480, 320).boundedTo(available);
+        const QSize fallbackSize = defaultSize.boundedTo(available * 0.8).expandedTo(minimumSize);
+        dialog->resize(fallbackSize);
+    }
+    KConfigGroup group = KSharedConfig::openConfig()->group(groupName);
+    if ((handle != nullptr) && KWindowConfig::hasSavedWindowSize(group)) {
+        KWindowConfig::restoreWindowSize(handle, group);
+        dialog->resize(handle->size());
+    }
 }

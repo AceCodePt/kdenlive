@@ -8,6 +8,7 @@
 #include <QIcon>
 #include <QObject>
 #include <QQmlEngine>
+#include <QSize>
 #include <QString>
 #include <QtQmlIntegration>
 
@@ -41,6 +42,10 @@ public: // STATIC
      */
     static QString getSaveFileName(QWidget *parent = nullptr, const QString &caption = QString(), const QString &dir = QString(),
                                    const QString &filter = QString(), const QString &extension = QString());
+    /** Resizes @param dialog to a sensible default size, then restores its last saved size from @param groupName if available.
+     *  A fallback size is applied before restoring so that missing or maximized-only saved state can never collapse the dialog.
+     */
+    static void restoreDialogSize(QWidget *dialog, const QString &groupName, const QSize &defaultSize = QSize(1000, 700));
     static const QStringList getProxyForbiddenParams();
     static const QStringList getRenderForbiddenParams();
     static const QStringList getProxySafeParams();
