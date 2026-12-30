@@ -854,6 +854,7 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("deselect_timeline_clip"), i18n("Deselect Clip"), QIcon::fromTheme(QStringLiteral("edit-select")), Qt::Key_Minus);
     addAction(QStringLiteral("select_add_timeline_clip"), i18n("Add Clip to Selection"), QIcon::fromTheme(QStringLiteral("edit-select")),
               Qt::ALT | Qt::Key_Plus);
+    addAction(QStringLiteral("toggle_timeline_clip_selection"), i18n("Toggle Clip Selection"), QIcon::fromTheme(QStringLiteral("edit-select")), QKeySequence());
     addAction(QStringLiteral("select_timeline_transition"), i18n("Select Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),
               Qt::SHIFT | Qt::Key_Plus);
     addAction(QStringLiteral("deselect_timeline_transition"), i18n("Deselect Transition"), QIcon::fromTheme(QStringLiteral("edit-select")),

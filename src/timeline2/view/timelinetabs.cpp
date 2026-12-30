@@ -470,6 +470,8 @@ void TimelineTabs::populateActions(KActionCollection *actions)
          [](TimelineController *controller) { controller->selectCurrentItem(KdenliveObjectType::TimelineClip, false); });
     bind(QStringLiteral("select_add_timeline_clip"),
          [](TimelineController *controller) { controller->selectCurrentItem(KdenliveObjectType::TimelineClip, true, true); });
+    bind(QStringLiteral("toggle_timeline_clip_selection"),
+         [](TimelineController *controller) { controller->toggleCurrentItemSelection(KdenliveObjectType::TimelineClip); });
     bind(QStringLiteral("select_timeline_transition"), [](TimelineController *controller) {
         if (!controller->selectCurrentItem(KdenliveObjectType::TimelineComposition, true, false, false)) {
             controller->selectCurrentItem(KdenliveObjectType::TimelineMix, true);

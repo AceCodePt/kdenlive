@@ -139,6 +139,8 @@ public:
         @return false if no item was found under timeline cursor in active track
     */
     bool selectCurrentItem(KdenliveObjectType type, bool select, bool addToCurrent = false, bool showErrorMsg = true);
+    /** @brief Toggle the selection state of the item under the cursor in the active track. */
+    bool toggleCurrentItemSelection(KdenliveObjectType type, bool showErrorMsg = true);
 
     /** @brief Select all timeline items
      */

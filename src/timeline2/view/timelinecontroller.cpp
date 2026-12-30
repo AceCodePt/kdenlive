@@ -457,6 +457,46 @@ bool TimelineController::selectCurrentItem(KdenliveObjectType type, bool select,
     return true;
 }
 
+bool TimelineController::toggleCurrentItemSelection(KdenliveObjectType type, bool showErrorMsg)
+{
+    if (type != KdenliveObjectType::TimelineClip) {
+        return false;
+    }
+    int currentClip = -1;
+    if (m_activeTrack > -1 && !m_model->isSubtitleTrack(m_activeTrack)) {
+        currentClip = m_model->getClipByPosition(m_activeTrack, pCore->getMonitorPosition(), activeSubLayer());
+    }
+    if (currentClip == -1) {
+        if (showErrorMsg) {
+            pCore->displayMessage(i18n("No item under timeline cursor in active track"), ErrorMessage, 500);
+        }
+        return false;
+    }
+    std::unordered_set<int> targetItems = {currentClip};
+    const int parentGroup = m_model->m_groups->getDirectAncestor(currentClip);
+    if (parentGroup > -1 && m_model->m_groups->getType(parentGroup) != GroupType::Selection) {
+        targetItems = m_model->m_groups->getLeaves(parentGroup);
+    }
+    const std::unordered_set<int> selection = m_model->getCurrentSelection();
+    bool isSelected = false;
+    for (int itemId : targetItems) {
+        if (selection.count(itemId) > 0) {
+            isSelected = true;
+            break;
+        }
+    }
+    if (isSelected) {
+        m_model->requestRemoveFromSelection(currentClip);
+    } else {
+        const bool grouped = m_model->m_groups->isInGroup(currentClip);
+        m_model->requestAddToSelection(currentClip, false);
+        if (grouped) {
+            showAsset(currentClip);
+        }
+    }
+    return true;
+}
+
 QList<int> TimelineController::selection() const
 {
     if (!m_root || !m_model) return QList<int>();
