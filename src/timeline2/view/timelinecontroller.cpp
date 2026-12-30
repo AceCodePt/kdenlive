@@ -823,6 +823,74 @@ void TimelineController::slotFlashLock(int trackId)
     QMetaObject::invokeMethod(m_root, "animateLockButton", Qt::QueuedConnection, Q_ARG(QVariant, trackId));
 }
 
+int TimelineController::clipUnderPlayheadOnActiveTrack() const
+{
+    if (!m_model || m_activeTrack < 0 || !m_model->isTrack(m_activeTrack) || m_model->isSubtitleTrack(m_activeTrack)) {
+        return -1;
+    }
+    return m_model->getClipByPosition(m_activeTrack, pCore->getMonitorPosition(), activeSubLayer());
+}
+
+bool TimelineController::clipDeletionHitsLockedTrack(int clipId)
+{
+    if (!m_model || clipId < 0) {
+        return false;
+    }
+    std::unordered_set<int> trackIds;
+    if (m_model->isItem(clipId)) {
+        trackIds.insert(m_model->getItemTrackId(clipId));
+    }
+    if (m_model->m_groups->isInGroup(clipId)) {
+        const int root = m_model->m_groups->getRootId(clipId);
+        for (int id : m_model->m_groups->getLeaves(root)) {
+            if (m_model->isItem(id)) {
+                trackIds.insert(m_model->getItemTrackId(id));
+            }
+        }
+    }
+    for (int tid : trackIds) {
+        if (m_model->trackIsLocked(tid)) {
+            Q_EMIT m_model->flashLock(tid);
+            return true;
+        }
+    }
+    return false;
+}
+
+void TimelineController::deleteClipUnderPlayhead()
+{
+    if (KdenliveSettings::draginprogress()) {
+        pCore->displayMessage(i18n("Cannot perform operation while dragging in timeline"), ErrorMessage);
+        return;
+    }
+    const int clipId = clipUnderPlayheadOnActiveTrack();
+    if (clipId < 0) {
+        pCore->displayMessage(i18n("No clip under timeline cursor in active track"), ErrorMessage, 500);
+        return;
+    }
+    if (clipDeletionHitsLockedTrack(clipId)) {
+        return;
+    }
+    m_model->requestItemDeletion(clipId);
+}
+
+void TimelineController::extractClipUnderPlayhead()
+{
+    if (KdenliveSettings::draginprogress()) {
+        pCore->displayMessage(i18n("Cannot perform operation while dragging in timeline"), ErrorMessage);
+        return;
+    }
+    const int clipId = clipUnderPlayheadOnActiveTrack();
+    if (clipId < 0) {
+        pCore->displayMessage(i18n("No clip under timeline cursor in active track"), ErrorMessage, 500);
+        return;
+    }
+    if (clipDeletionHitsLockedTrack(clipId)) {
+        return;
+    }
+    extract(clipId);
+}
+
 void TimelineController::deleteSelectedClips()
 {
     if (KdenliveSettings::draginprogress()) {

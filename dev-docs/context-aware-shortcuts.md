@@ -216,12 +216,12 @@ monitor ruler), not the rendered video pixels.
 | `Shift+Left` / `Shift+Right` | Nudge selected clip(s) 1 second left/right |
 | `/` | Go to timestamp in sequence timeline |
 | `S` | Split/cut clip at playhead |
-| `D` | Delete timeline selection |
+| `D` | Delete timeline selection, or with no selection delete the clip under the playhead on the focused track |
 | `Y` | Copy timeline selection |
 | `Ctrl+V` | Paste copied timeline selection |
 | `P` | Insert Clip Monitor zone at timeline playhead |
 | `Shift+P` | Overwrite with Clip Monitor zone at timeline playhead |
-| `Shift+D` | Extract/ripple-delete selection |
+| `Shift+D` | Extract/ripple-delete selection, or with no selection extract the clip under the playhead on the focused track |
 | `m` | Add/remove timeline marker |
 | `X` | Razor tool |
 | `M` | Spacer tool |

@@ -430,6 +430,8 @@ void TimelineTabs::populateActions(KActionCollection *actions)
         });
     };
     bind(QStringLiteral("delete_timeline_selection"), [](TimelineController *controller) { controller->deleteSelectedClips(); });
+    bind(QStringLiteral("delete_timeline_clip_under_playhead"), [](TimelineController *controller) { controller->deleteClipUnderPlayhead(); });
+    bind(QStringLiteral("extract_timeline_clip_under_playhead"), [](TimelineController *controller) { controller->extractClipUnderPlayhead(); });
     bind(QStringLiteral("audio_record"), [](TimelineController *controller) {
         if (pCore->isMediaMonitoring() || pCore->isMediaCapturing()) {
             controller->switchRecording();

@@ -148,6 +148,10 @@ void MainWindow::setupActions()
     // Stable active-timeline commands; TimelineTabs binds them after initialization.
     addAction(QStringLiteral("delete_timeline_selection"), i18n("Delete Timeline Selection"), QIcon::fromTheme(QStringLiteral("edit-delete")))
         ->setEnabled(false);
+    addAction(QStringLiteral("delete_timeline_clip_under_playhead"), i18n("Delete Clip Under Playhead"), QIcon::fromTheme(QStringLiteral("edit-delete")),
+              QKeySequence());
+    addAction(QStringLiteral("extract_timeline_clip_under_playhead"), i18n("Extract Clip Under Playhead"), QIcon::fromTheme(QStringLiteral("timeline-extract")),
+              QKeySequence());
     addAction(QStringLiteral("audio_record"), i18n("Record"), QIcon::fromTheme(QStringLiteral("media-record")), Qt::Key_R);
     addAction(QStringLiteral("sequence_next"), i18n("Switch to next Sequence"), QIcon::fromTheme(QStringLiteral("go-next")), QKeySequence::NextChild);
     addAction(QStringLiteral("sequence_previous"), i18n("Switch to previous Sequence"), QIcon::fromTheme(QStringLiteral("go-previous")),

@@ -318,6 +318,10 @@ public:
     /** @brief Request deletion of the currently selected clips
      */
     Q_INVOKABLE void deleteSelectedClips();
+    /** @brief Delete the clip under the playhead on the active track, leaving a gap */
+    Q_INVOKABLE void deleteClipUnderPlayhead();
+    /** @brief Extract (ripple delete) the clip under the playhead on the active track */
+    Q_INVOKABLE void extractClipUnderPlayhead();
 
     /** @brief Duplicate the currently selected clip, placing the copy immediately after the original on the same track
      */
@@ -800,6 +804,10 @@ public:
     void refreshSubtitlesComboIndex();
     /** @brief Return the active subtitle layer */
     int activeSubLayer() const;
+    /** @brief Return the clip under the playhead on the active track, or -1 */
+    int clipUnderPlayheadOnActiveTrack() const;
+    /** @brief Return true if any track affected by deleting clipId is locked */
+    bool clipDeletionHitsLockedTrack(int clipId);
     /** @brief Set the active subtitle layer */
     void setActiveSubLayer(int layer);
     /** @brief Set the timecode offset for this sequence */
