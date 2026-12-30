@@ -706,7 +706,14 @@ ContextShortcutManager::Binding ContextShortcutManager::parseBinding(const QStri
         binding.disabled = true;
         return binding;
     }
-    const QList<QKeySequence> sequences = QKeySequence::listFromString(trimmed);
+    // Qt serializes shortcut lists with ';', but accept comma-separated legacy
+    // values as well (without breaking a literal comma key such as Ctrl+,).
+    static const QRegularExpression legacyCommaSeparator(QStringLiteral("\\s*,\\s+"));
+    QString normalized = trimmed;
+    if (!normalized.contains(QLatin1Char(';')) && legacyCommaSeparator.match(normalized).hasMatch()) {
+        normalized.replace(legacyCommaSeparator, QStringLiteral("; "));
+    }
+    const QList<QKeySequence> sequences = QKeySequence::listFromString(normalized);
     for (const QKeySequence &sequence : sequences) {
         if (!sequence.isEmpty()) {
             binding.sequences.append(sequence);
@@ -740,13 +747,21 @@ void ContextShortcutManager::loadConfig()
                         return parseBinding(QString::fromStdString(stringValue->get()));
                     }
                     if (const auto *arrayValue = node.as_array()) {
-                        QStringList parts;
+                        Binding binding;
                         for (const auto &element : *arrayValue) {
-                            if (const auto *item = element.as_string()) {
-                                parts.append(QString::fromStdString(item->get()));
+                            const auto *item = element.as_string();
+                            if (!item) {
+                                continue;
+                            }
+                            const Binding parsed = parseBinding(QString::fromStdString(item->get()));
+                            if (!parsed.disabled) {
+                                binding.sequences.append(parsed.sequences);
                             }
                         }
-                        return parseBinding(parts.join(QStringLiteral(", ")));
+                        if (binding.sequences.isEmpty()) {
+                            binding.disabled = true;
+                        }
+                        return binding;
                     }
                     return {};
                 };
