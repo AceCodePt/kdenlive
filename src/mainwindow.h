@@ -338,6 +338,8 @@ private:
     QStringList m_actionNames;
 
     ContextShortcutManager *m_contextShortcuts{nullptr};
+    QString m_markerSearchQuery;
+    QUuid m_markerSearchUuid;
 
     RenderWidget *m_renderWidget{nullptr};
     StatusBarMessageLabel *m_messageLabel{nullptr};
@@ -593,6 +595,8 @@ private Q_SLOTS:
     void applyZoomLevelButtonStyling();
 
     void updateTimelineSelectionActions(const TimelineController::SelectionState &state);
+    /** @brief Jump to the next/previous timeline marker matching the last marker search. */
+    void jumpToMarkerSearchMatch(bool forward, bool includeCurrent);
 
     /** @brief Removes the focus of anything. */
     void slotRemoveFocus();
@@ -612,8 +616,12 @@ private Q_SLOTS:
     void slotInsertZoneToTree();
     /** @brief Focus the timecode widget of current monitor. */
     void slotFocusTimecode();
-    /** @brief Seek the focused monitor/timeline to a typed timestamp. */
+    /** @brief Seek the focused monitor/timeline to a typed timestamp or timeline marker name. */
     void slotGoToTimecode();
+    /** @brief Jump to the next marker matching the last timeline marker search. */
+    void slotGoToNextMarkerSearchMatch();
+    /** @brief Jump to the previous marker matching the last timeline marker search. */
+    void slotGoToPreviousMarkerSearchMatch();
 
     /** @brief Update project because the use of proxy clips was enabled / disabled. */
     void slotUpdateProxySettings();

@@ -7,6 +7,7 @@
 
 #include <QDialog>
 #include <QString>
+#include <QStringList>
 
 class QLabel;
 class QLineEdit;
@@ -26,14 +27,16 @@ struct TimestampInput
  */
 TimestampInput parseTimestampInput(const QString &text);
 
-/** @brief Small dialog used by the contextual timestamp jump action. */
+/** @brief Small dialog used by the contextual timestamp/marker jump action. */
 class TimecodeJumpDialog : public QDialog
 {
     Q_OBJECT
 
 public:
-    explicit TimecodeJumpDialog(const QString &targetName, QWidget *parent = nullptr);
+    explicit TimecodeJumpDialog(const QString &targetName, QWidget *parent = nullptr, const QStringList &markerNames = {}, bool allowMarkerSearch = false);
     TimestampInput parsedInput() const;
+    bool isMarkerSearch() const;
+    QString markerQuery() const;
 
 public Q_SLOTS:
     void accept() override;
@@ -42,4 +45,8 @@ private:
     QLineEdit *m_input;
     QLabel *m_error;
     TimestampInput m_parsed;
+    QStringList m_markerNames;
+    QString m_markerQuery;
+    bool m_allowMarkerSearch{false};
+    bool m_markerSearch{false};
 };

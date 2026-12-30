@@ -10,6 +10,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "bin/clipcreator.hpp"
 #include "bin/generators/generators.h"
 #include "bin/mediabrowser.h"
+#include "bin/model/markerlistmodel.hpp"
 #include "bin/model/subtitlemodel.hpp"
 #include "bin/projectclip.h"
 #include "bin/projectfolder.h"
@@ -67,12 +68,14 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include "scopes/scopemanager.h"
 #include "shortcuts/contextshortcutdialog.h"
 #include "shortcuts/contextshortcutmanager.h"
+#include "timeline2/model/timelinemodel.hpp"
 #include "timeline2/view/timelinecontroller.h"
 #include "timeline2/view/timelinetabs.hpp"
 #include "timeline2/view/timelinewidget.h"
 #include "titler/titlewidget.h"
 #include "transitions/transitionlist/view/transitionlistwidget.hpp"
 #include "transitions/transitionsrepository.hpp"
+#include "utils/timecode.h"
 #include "widgets/progressbutton.h"
 #include "widgets/timecodejumpdialog.h"
 #include <config-kdenlive.h>
@@ -135,6 +138,7 @@ SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
 #include <QVBoxLayout>
 #include <QtConcurrent/QtConcurrentRun>
 
+#include <algorithm>
 #include <cmath>
 #include <limits>
 
@@ -3262,6 +3266,8 @@ void MainWindow::slotGoToTimecode()
     int currentFrame = 0;
     int maxFrame = 0;
     bool keepTimelineFocus = false;
+    bool allowMarkerSearch = false;
+    QStringList markerNames;
 
     if (clipTarget) {
         targetMonitor = m_clipMonitor;
@@ -3288,6 +3294,14 @@ void MainWindow::slotGoToTimecode()
         } else {
             dialogParent = timeline;
             targetName = i18n("Timeline");
+            allowMarkerSearch = true;
+            if (auto guideModel = timeline->model()->getGuideModel()) {
+                const QList<CommentedTime> markers = guideModel->getAllMarkers();
+                markerNames.reserve(markers.size());
+                for (const CommentedTime &marker : markers) {
+                    markerNames.append(marker.comment());
+                }
+            }
         }
     } else {
         return;
@@ -3306,8 +3320,20 @@ void MainWindow::slotGoToTimecode()
         }
     };
 
-    TimecodeJumpDialog dialog(targetName, dialogParent);
+    TimecodeJumpDialog dialog(targetName, dialogParent, markerNames, allowMarkerSearch);
     if (dialog.exec() != QDialog::Accepted) {
+        restoreFocus();
+        return;
+    }
+
+    if (dialog.isMarkerSearch()) {
+        if (!timeline) {
+            restoreFocus();
+            return;
+        }
+        m_markerSearchQuery = dialog.markerQuery();
+        m_markerSearchUuid = timeline->getUuid();
+        jumpToMarkerSearchMatch(true, true);
         restoreFocus();
         return;
     }
@@ -3336,6 +3362,82 @@ void MainWindow::slotGoToTimecode()
         timeline->controller()->setPosition(static_cast<int>(targetFrame));
     }
     restoreFocus();
+}
+
+void MainWindow::jumpToMarkerSearchMatch(bool forward, bool includeCurrent)
+{
+    TimelineWidget *timeline = getCurrentTimeline();
+    if (!timeline || !timeline->model() || !timeline->controller()) {
+        return;
+    }
+    if (m_markerSearchQuery.isEmpty() || m_markerSearchUuid != timeline->getUuid()) {
+        pCore->displayMessage(i18n("No active timeline marker search"), InformationMessage, 1500);
+        return;
+    }
+    auto guideModel = timeline->model()->getGuideModel();
+    if (!guideModel) {
+        return;
+    }
+
+    const double fps = pCore->getCurrentFps();
+    struct MarkerMatch
+    {
+        int frame;
+        QString name;
+    };
+    QList<MarkerMatch> matches;
+    const QList<CommentedTime> markers = guideModel->getAllMarkers();
+    for (const CommentedTime &marker : markers) {
+        if (marker.comment().contains(m_markerSearchQuery, Qt::CaseInsensitive)) {
+            matches.append({marker.time().frames(fps), marker.comment()});
+        }
+    }
+    std::sort(matches.begin(), matches.end(), [](const MarkerMatch &left, const MarkerMatch &right) { return left.frame < right.frame; });
+    if (matches.isEmpty()) {
+        pCore->displayMessage(i18n("No timeline marker matches “%1”", m_markerSearchQuery), InformationMessage, 1500);
+        return;
+    }
+
+    const int currentFrame = pCore->getMonitorPosition(Kdenlive::ProjectMonitor);
+    int matchIndex = -1;
+    if (forward) {
+        for (int i = 0; i < matches.size(); ++i) {
+            if (includeCurrent ? matches.at(i).frame >= currentFrame : matches.at(i).frame > currentFrame) {
+                matchIndex = i;
+                break;
+            }
+        }
+        if (matchIndex < 0) {
+            matchIndex = 0;
+        }
+    } else {
+        for (int i = matches.size() - 1; i >= 0; --i) {
+            if (includeCurrent ? matches.at(i).frame <= currentFrame : matches.at(i).frame < currentFrame) {
+                matchIndex = i;
+                break;
+            }
+        }
+        if (matchIndex < 0) {
+            matchIndex = matches.size() - 1;
+        }
+    }
+
+    const MarkerMatch &match = matches.at(matchIndex);
+    const int duration = qMax(1, timeline->model()->duration());
+    const int targetFrame = qBound(0, match.frame, duration - 1);
+    timeline->controller()->setPosition(targetFrame);
+    pCore->displayMessage(i18n("Marker %1/%2: %3 (%4)", matchIndex + 1, matches.size(), match.name, Timecode::getStringTimecode(targetFrame, fps)),
+                          InformationMessage, 2000);
+}
+
+void MainWindow::slotGoToNextMarkerSearchMatch()
+{
+    jumpToMarkerSearchMatch(true, false);
+}
+
+void MainWindow::slotGoToPreviousMarkerSearchMatch()
+{
+    jumpToMarkerSearchMatch(false, false);
 }
 
 void MainWindow::slotSwitchMonitorOverlay(QAction *action)

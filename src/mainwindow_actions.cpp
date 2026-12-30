@@ -690,7 +690,9 @@ void MainWindow::setupActions()
               QIcon::fromTheme(QStringLiteral("document-save-all")));
     addAction(QStringLiteral("switch_monitor"), i18n("Switch Monitor"), this, SLOT(slotSwitchMonitors()), QIcon(), Qt::Key_T);
     addAction(QStringLiteral("focus_timecode"), i18n("Focus Timecode"), this, SLOT(slotFocusTimecode()), QIcon(), Qt::Key_Equal);
-    addAction(QStringLiteral("go_to_timecode"), i18n("Go to Timestamp…"), this, SLOT(slotGoToTimecode()));
+    addAction(QStringLiteral("go_to_timecode"), i18n("Go to Timestamp or Marker…"), this, SLOT(slotGoToTimecode()));
+    addAction(QStringLiteral("marker_search_next"), i18n("Go to Next Marker Search Match"), this, SLOT(slotGoToNextMarkerSearchMatch()));
+    addAction(QStringLiteral("marker_search_previous"), i18n("Go to Previous Marker Search Match"), this, SLOT(slotGoToPreviousMarkerSearchMatch()));
     addAction(QStringLiteral("expand_timeline_clip"), i18n("Expand Clip"), QIcon::fromTheme(QStringLiteral("document-open")));
 
     QAction *overlayInfo = new QAction(QIcon::fromTheme(QStringLiteral("help-hint")), i18n("Monitor Info Overlay"), this);

@@ -164,15 +164,20 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   to keys in the monitor contexts.
 - `go_to_timecode` is bound to `/` in the `timeline`, `clipmonitor`, and
   `projectmonitor` contexts; `/` remains bin search in `project_bin`. It opens a
-  modal timestamp dialog for the focused timeline: Clip Monitor seeks the clip
+  modal jump dialog for the focused timeline: Clip Monitor seeks the clip
   timeline, while Project Monitor and Timeline seek the active sequence. Input
   is whole seconds (`12`), minutes:seconds (`1:30`), or hours:minutes:seconds
   (`1:02:03`); a leading `+` or `-` moves relative to the current playhead.
   Values are converted with the project FPS (rounded) and clamped to the
-  target's frame range. `Enter` commits, `Esc` cancels, malformed input is
-  rejected without moving the playhead, and focus returns to the previously
-  focused pane after the dialog closes. Because the dialog is modal, single-key
-  shortcuts are not triggered while typing.
+  target's frame range. In the Timeline context only, input that is not a valid
+  timestamp is treated as a case-insensitive substring search over timeline
+  marker names: `Enter` jumps to the next matching marker at/after the playhead
+  (wrapping around), and the timeline actions `marker_search_next` / `n` and
+  `marker_search_previous` / `Shift+N` repeat that search through the matching
+  markers. `Esc` cancels, malformed input or no matching marker is rejected
+  without moving the playhead, and focus returns to the previously focused pane
+  after the dialog closes. Because the dialog is modal, single-key shortcuts are
+  not triggered while typing.
 
 ## Applied keyboard layout
 
@@ -214,7 +219,8 @@ monitor ruler), not the rendered video pixels.
 | `Shift+V` | Toggle that clip in the current selection |
 | `Left` / `Right` | Nudge selected clip(s) 1 frame left/right |
 | `Shift+Left` / `Shift+Right` | Nudge selected clip(s) 1 second left/right |
-| `/` | Go to timestamp in sequence timeline |
+| `/` | Go to timestamp or search a timeline marker name |
+| `n` / `Shift+N` | Next / previous marker matching the last marker search |
 | `S` | Split/cut clip at playhead |
 | `D` | Delete timeline selection, or with no selection delete the clip under the playhead on the focused track |
 | `Y` | Copy timeline selection |
@@ -253,7 +259,6 @@ monitor ruler), not the rendered video pixels.
 | `/` | Go to timestamp in sequence timeline |
 | `P` | Insert Clip Monitor zone at timeline playhead |
 | `Shift+P` | Overwrite with Clip Monitor zone at timeline playhead |
-| `m` | Add timeline marker |
 | `Ctrl++` / `Ctrl+-` / `Ctrl+0` | Zoom monitor time ruler in/out/reset around playhead |
 
 ### Project Bin
@@ -300,8 +305,10 @@ monitor ruler), not the rendered video pixels.
   and reset the time ruler/waveform around the playhead rather than changing
   the rendered image zoom.
 - Verify `/` seeks the focused timeline with `12`, `1:30`, `1:02:03`, and
-  relative `+`/`-` forms, keeps `/` as bin search in Project Bin, rejects
-  malformed input, and does not leak single-key shortcuts while typing.
+  relative `+`/`-` forms, searches timeline markers by case-insensitive
+  substring in Timeline context, cycles matches with `n`/`Shift+N`, keeps `/`
+  as bin search in Project Bin, rejects malformed/no-match input, and does not
+  leak single-key shortcuts while typing.
 - Verify Clip Monitor `V`/`Y` set the source zone, `P`/`Shift+P` in Timeline or
   Project Monitor insert/overwrite that zone at the playhead, timeline `Y`
   copies and `Ctrl+V` pastes clips, and Timeline/Project Monitor `I`/`O` do not
