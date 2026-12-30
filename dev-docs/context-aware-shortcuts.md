@@ -205,7 +205,7 @@ monitor ruler), not the rendered video pixels.
 | --- | --- |
 | `H` / `L` | Previous/next frame |
 | `Shift+H` / `Shift+L` | Previous/next second |
-| `Alt+H` / `Alt+L` | Previous/next edit/snap point |
+| `Alt+Shift+H` / `Alt+Shift+L` | Previous/next edit/snap point |
 | `{` / `}` | Previous/next timeline marker |
 | `k` / `j` | Focus track above/below |
 | `E` | End of clip under playhead on focused track |
@@ -233,7 +233,7 @@ monitor ruler), not the rendered video pixels.
 | --- | --- |
 | `H` / `L` | Previous/next frame |
 | `Shift+H` / `Shift+L` | Previous/next second |
-| `Alt+H` / `Alt+L` | Clip start/end |
+| `Alt+Shift+H` / `Alt+Shift+L` | Clip start/end |
 | `{` / `}` | Clip zone start/end |
 | `/` | Go to timestamp in clip timeline |
 | `V` | Set clip zone in point |
@@ -294,7 +294,7 @@ monitor ruler), not the rendered video pixels.
 - Verify global defaults cleared in the local `kdenliveui.rc` do not reappear
   when switching panes.
 - Verify the same key resolves differently by focus, e.g. `Q` trims in Timeline
-  and closes a floating Project Bin, and `Alt+H/L` jumps edit points, clip
+  and closes a floating Project Bin, and `Alt+Shift+H/L` jumps edit points, clip
   bounds, or zone bounds depending on the focused monitor.
 - Verify `Ctrl++` / `Ctrl+-` / `Ctrl+0` in the Clip and Project Monitors zoom
   and reset the time ruler/waveform around the playhead rather than changing
