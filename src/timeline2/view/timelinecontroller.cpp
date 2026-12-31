@@ -14,6 +14,7 @@
 #include "bin/projectclip.h"
 #include "bin/projectfolder.h"
 #include "bin/projectitemmodel.h"
+#include "capture/mediacapture.h"
 #include "core.h"
 #include "dialogs/importsubtitle.h"
 #include "dialogs/managesubtitles.h"
@@ -891,6 +892,107 @@ void TimelineController::extractClipUnderPlayhead()
     extract(clipId);
 }
 
+void TimelineController::moveClipUnderPlayheadUp()
+{
+    moveClipUnderPlayhead(true);
+}
+
+void TimelineController::moveClipUnderPlayheadDown()
+{
+    moveClipUnderPlayhead(false);
+}
+
+void TimelineController::moveClipUnderPlayhead(bool up)
+{
+    if (!m_model || !m_root) {
+        return;
+    }
+    if (KdenliveSettings::draginprogress()) {
+        pCore->displayMessage(i18n("Cannot perform operation while dragging in timeline"), ErrorMessage);
+        return;
+    }
+    const int position = pCore->getMonitorPosition();
+    const int subLayer = activeSubLayer();
+    const auto clipUnderPlayhead = [this, position, subLayer](int tid) -> int {
+        if (tid < 0 || !m_model->isTrack(tid) || m_model->isSubtitleTrack(tid)) {
+            return -1;
+        }
+        const int cid = m_model->getClipByPosition(tid, position, subLayer);
+        return (cid > -1 && m_model->isClip(cid)) ? cid : -1;
+    };
+
+    const int focusedClip = clipUnderPlayhead(m_activeTrack);
+
+    const std::unordered_set<int> selection = m_model->getCurrentSelection();
+    int clipId = -1;
+    if (selection.size() > 1) {
+        // Multiple items are selected: move the whole selection as one block.
+        QList<int> selectedClips;
+        for (int id : selection) {
+            if (m_model->isClip(id)) {
+                selectedClips.append(id);
+            }
+        }
+        if (selectedClips.isEmpty()) {
+            pCore->displayMessage(i18n("Select a clip to move"), ErrorMessage, 500);
+            return;
+        }
+        if (focusedClip > -1 && selection.count(focusedClip) > 0) {
+            clipId = focusedClip;
+        } else {
+            for (int id : selectedClips) {
+                if (position >= m_model->getClipPosition(id) && position < m_model->getClipPosition(id) + m_model->getClipPlaytime(id)) {
+                    clipId = id;
+                    break;
+                }
+            }
+            if (clipId == -1) {
+                for (int id : selectedClips) {
+                    if (!m_model->isAudioTrack(m_model->getClipTrackId(id))) {
+                        clipId = id;
+                        break;
+                    }
+                }
+            }
+            if (clipId == -1) {
+                clipId = selectedClips.first();
+            }
+        }
+    } else {
+        clipId = focusedClip;
+    }
+
+    if (clipId < 0) {
+        pCore->displayMessage(i18n("No clip under timeline cursor in focused track"), ErrorMessage, 500);
+        return;
+    }
+    if (clipDeletionHitsLockedTrack(clipId)) {
+        return;
+    }
+    const int startTrack = m_model->getClipTrackId(clipId);
+    if (startTrack < 0) {
+        return;
+    }
+    int candidateTrack = startTrack;
+    int targetTrack = up ? m_model->getNextTrackId(candidateTrack) : m_model->getPreviousTrackId(candidateTrack);
+    while (targetTrack != candidateTrack) {
+        if (m_model->requestClipMove(clipId, targetTrack, m_model->getClipPosition(clipId), true, true, true)) {
+            if (m_model->isTrack(targetTrack) && !m_model->isSubtitleTrack(targetTrack)) {
+                setActiveTrack(targetTrack);
+            }
+            pCore->refreshProjectMonitorOnce();
+            return;
+        }
+        const int nextCandidate = up ? m_model->getNextTrackId(targetTrack) : m_model->getPreviousTrackId(targetTrack);
+        if (nextCandidate == targetTrack) {
+            break;
+        }
+        candidateTrack = targetTrack;
+        targetTrack = nextCandidate;
+    }
+    pCore->displayMessage(up ? i18n("Cannot move clip further up") : i18n("Cannot move clip further down"), ErrorMessage, 500);
+}
+
 void TimelineController::deleteSelectedClips()
 {
     if (KdenliveSettings::draginprogress()) {
@@ -1252,8 +1354,11 @@ void TimelineController::switchTrackRecord(int tid, bool monitor)
     if (tid == -1) {
         tid = m_activeTrack;
     }
-    if (!m_model->getTrackById_const(tid)->isAudioTrack()) {
-        pCore->displayMessage(i18n("Select an audio track to display record controls"), ErrorMessage, 500);
+    if (!m_model->isTrack(tid) || !m_model->getTrackById_const(tid)->isAudioTrack()) {
+        if (monitor) {
+            pCore->displayMessage(i18n("Select an audio track to display record controls"), ErrorMessage, 500);
+        }
+        return;
     }
     int recDisplayed = m_model->getTrackProperty(tid, QStringLiteral("kdenlive:audio_rec")).toInt();
     if (monitor == false) {
@@ -5980,23 +6085,24 @@ QColor TimelineController::selectionColor() const
 
 void TimelineController::switchRecording(int trackId, bool record)
 {
-    if (trackId == -1) {
-        trackId = pCore->mixer()->recordTrack();
-    }
-    if (record && pCore->isMediaCapturing()) {
+    if (record && (pCore->isMediaCapturing() || pCore->captureShowsCountDown())) {
         record = false;
     }
     if (record) {
-        qDebug() << "start recording" << trackId;
-        if (!m_model->isTrack(trackId)) {
-            qDebug() << "ERROR: Starting to capture on invalid track " << trackId;
+        // The focused timeline track is the recording target. An explicit track id
+        // (from a track's own record button) still takes precedence.
+        if (trackId == -1) {
+            trackId = m_activeTrack;
+        }
+        if (!m_model->isTrack(trackId) || !m_model->getTrackById_const(trackId)->isAudioTrack()) {
+            pCore->displayMessage(i18n("Focus an audio track to record"), ErrorMessage, 500);
+            return;
         }
         if (m_model->getTrackById_const(trackId)->isLocked()) {
             pCore->displayMessage(i18n("Impossible to capture on a locked track"), ErrorMessage, 500);
             return;
         }
         m_recordStart.first = pCore->getMonitorPosition();
-        m_recordTrack = trackId;
         int maximumSpace = m_model->getTrackById_const(trackId)->getBlankEnd(m_recordStart.first);
         if (maximumSpace == INT_MAX) {
             m_recordStart.second = 0;
@@ -6009,6 +6115,15 @@ void TimelineController::switchRecording(int trackId, bool record)
                 return;
             }
         }
+        // Recording writes from the microphone capture source, so make sure it is
+        // running. Monitoring is not a prerequisite the user has to set up.
+        if (!pCore->isMediaMonitoring() && !pCore->isMediaCapturing()) {
+            if (!pCore->getAudioDevice()->changeMonitorState(trackId, true)) {
+                pCore->displayMessage(i18n("Cannot start audio recording: the audio input is not available"), ErrorMessage, 500);
+                return;
+            }
+        }
+        m_recordTrack = trackId;
         pCore->monitorManager()->slotSwitchMonitors(false);
         pCore->startMediaCapture(m_model->uuid(), trackId, true, false);
         pCore->startRecording(true);

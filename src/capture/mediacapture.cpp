@@ -335,7 +335,7 @@ void MediaCapture::recordAudio(const QUuid &uuid, int tid, bool record)
     if (record && m_recordState == QMediaRecorder::StoppedState) {
         // The recording is written from the monitoring source, so monitoring must be running
         if (m_audioInfo.isNull() || m_audioSource == nullptr) {
-            pCore->displayMessage(i18n("Enable audio monitoring from the Mixer to record"), MessageType::ErrorMessage);
+            pCore->displayMessage(i18n("Cannot start audio recording: the audio input is not available"), MessageType::ErrorMessage);
             setRecordStatus(RecordReady);
             return;
         }

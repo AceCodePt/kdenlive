@@ -152,6 +152,8 @@ void MainWindow::setupActions()
               QKeySequence());
     addAction(QStringLiteral("extract_timeline_clip_under_playhead"), i18n("Extract Clip Under Playhead"), QIcon::fromTheme(QStringLiteral("timeline-extract")),
               QKeySequence());
+    addAction(QStringLiteral("move_clip_up"), i18n("Move Clip Up"), QIcon::fromTheme(QStringLiteral("go-up")), QKeySequence());
+    addAction(QStringLiteral("move_clip_down"), i18n("Move Clip Down"), QIcon::fromTheme(QStringLiteral("go-down")), QKeySequence());
     addAction(QStringLiteral("audio_record"), i18n("Record"), QIcon::fromTheme(QStringLiteral("media-record")), Qt::Key_R);
     addAction(QStringLiteral("sequence_next"), i18n("Switch to next Sequence"), QIcon::fromTheme(QStringLiteral("go-next")), QKeySequence::NextChild);
     addAction(QStringLiteral("sequence_previous"), i18n("Switch to previous Sequence"), QIcon::fromTheme(QStringLiteral("go-previous")),

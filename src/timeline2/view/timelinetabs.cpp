@@ -432,13 +432,9 @@ void TimelineTabs::populateActions(KActionCollection *actions)
     bind(QStringLiteral("delete_timeline_selection"), [](TimelineController *controller) { controller->deleteSelectedClips(); });
     bind(QStringLiteral("delete_timeline_clip_under_playhead"), [](TimelineController *controller) { controller->deleteClipUnderPlayhead(); });
     bind(QStringLiteral("extract_timeline_clip_under_playhead"), [](TimelineController *controller) { controller->extractClipUnderPlayhead(); });
-    bind(QStringLiteral("audio_record"), [](TimelineController *controller) {
-        if (pCore->isMediaMonitoring() || pCore->isMediaCapturing()) {
-            controller->switchRecording();
-        } else {
-            pCore->displayMessage(i18n("Enable audio monitoring from the Mixer to record"), ErrorMessage);
-        }
-    });
+    bind(QStringLiteral("move_clip_up"), [](TimelineController *controller) { controller->moveClipUnderPlayheadUp(); });
+    bind(QStringLiteral("move_clip_down"), [](TimelineController *controller) { controller->moveClipUnderPlayheadDown(); });
+    bind(QStringLiteral("audio_record"), [](TimelineController *controller) { controller->switchRecording(); });
     bind(QStringLiteral("mix_clip"), [](TimelineController *controller) { controller->mixClip(); });
     bind(QStringLiteral("delete_effects"), [](TimelineController *controller) { controller->deleteEffects(); });
     bind(QStringLiteral("expand_timeline_clip"), [](TimelineController *controller) { controller->expandActiveClip(); });

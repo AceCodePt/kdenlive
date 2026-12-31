@@ -295,6 +295,8 @@ void ContextShortcutManager::buildDefaultBindings()
     addDefault(QStringLiteral("timeline"), QStringLiteral("edit_copy"), QStringLiteral("Y"));
     addDefault(QStringLiteral("timeline"), QStringLiteral("focus_track_above"), QStringLiteral("k"));
     addDefault(QStringLiteral("timeline"), QStringLiteral("focus_track_below"), QStringLiteral("j"));
+    addDefault(QStringLiteral("timeline"), QStringLiteral("move_clip_up"), QStringLiteral("Shift+K"));
+    addDefault(QStringLiteral("timeline"), QStringLiteral("move_clip_down"), QStringLiteral("Shift+J"));
     addDefault(QStringLiteral("timeline"), QStringLiteral("timeline_seek_clip_end"), QStringLiteral("E"));
     addDefault(QStringLiteral("timeline"), QStringLiteral("timeline_seek_next_clip"), QStringLiteral("W"));
     addDefault(QStringLiteral("timeline"), QStringLiteral("timeline_seek_previous_clip"), QStringLiteral("B"));

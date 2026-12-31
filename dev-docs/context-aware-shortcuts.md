@@ -102,7 +102,10 @@ TOML is parsed with header-only `toml++`; there is no runtime library link.
   default so keyboard timeline zoning is not part of the default map.
 - **Timeline**: `Y` copies the timeline selection; pasting copied timeline
   clips inherits the global `Ctrl+V` shortcut. `k` / `j` move the active track
-  focus up/down through the visible timeline tracks. `E` jumps to the end of
+  focus up/down through the visible timeline tracks. `Shift+K` / `Shift+J` move
+  the clip under the playhead on the focused track up/down one track; with
+  multiple clips selected the whole selection moves together, and linked A/V
+  or grouped clips follow their group. `E` jumps to the end of
   the clip under the playhead on the focused track (or the next clip's end when
   already at a clip end), `W` jumps to the next clip start or the sequence end
   when no next clip remains, and `B` jumps to the current clip start when inside
@@ -213,6 +216,7 @@ monitor ruler), not the rendered video pixels.
 | `Alt+Shift+H` / `Alt+Shift+L` | Previous/next edit/snap point |
 | `{` / `}` | Previous/next timeline marker |
 | `k` / `j` | Focus track above/below |
+| `Shift+K` / `Shift+J` | Move clip (or selection/group) under playhead on focused track up/down one track |
 | `E` | End of clip under playhead on focused track |
 | `W` / `B` | Next clip start / previous (or current) clip start |
 | `V` | Select clip under playhead on focused track, or deselect it if already selected |

@@ -322,6 +322,10 @@ public:
     Q_INVOKABLE void deleteClipUnderPlayhead();
     /** @brief Extract (ripple delete) the clip under the playhead on the active track */
     Q_INVOKABLE void extractClipUnderPlayhead();
+    /** @brief Move the focused clip under the playhead, or current selection, one track up */
+    void moveClipUnderPlayheadUp();
+    /** @brief Move the focused clip under the playhead, or current selection, one track down */
+    void moveClipUnderPlayheadDown();
 
     /** @brief Duplicate the currently selected clip, placing the copy immediately after the original on the same track
      */
@@ -882,6 +886,7 @@ public:
     int timelineMouseOffset() { return m_timelineMouseOffset; };
 
 private:
+    void moveClipUnderPlayhead(bool up);
     SelectionState selectionState(const std::unordered_set<int> &selectedItems) const;
     /** @brief Replaces the current trim preview by the result of operation, which returns -1 on failure */
     int applyResizePreview(const std::function<int(Fun &, Fun &)> &operation);
